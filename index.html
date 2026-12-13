@@ -109,13 +109,13 @@
 
         <!-- Ações Globais -->
         <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="syncWithSupabase(true)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer" title="Sincronizar dados agora com o Supabase">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-400"></i>
+            <span>Sincronizar</span>
+          </button>
           <button onclick="exportCurrentTabCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer" title="Exportar dados da aba atual em CSV compatível com Excel">
             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
             <span id="exportBtnLabel">Exportar Catálogo (CSV)</span>
-          </button>
-          <button onclick="openResetConfirmModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/60 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 text-xs sm:text-sm font-medium border border-slate-700/80 hover:border-rose-800 transition cursor-pointer" title="Restaurar as 160 posições originais">
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span class="hidden md:inline">Restaurar Original</span>
           </button>
         </div>
       </div>
@@ -1058,34 +1058,6 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 6: CONFIRMAÇÃO DE RESTAURAÇÃO DO CATÁLOGO                       -->
-  <!-- ===================================================================== -->
-  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 animate-modal-in space-y-4">
-      <div class="flex items-center gap-3 text-rose-600">
-        <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Restaurar Catálogo Original?</h3>
-          <p class="text-xs text-slate-500">Voltará às 160 posições originais da planilha.</p>
-        </div>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        As alterações manuais no catálogo serão restauradas para o padrão original (chaves 1 a 149 preenchidas e 150 a 160 vagas livres).
-      </p>
-      <div class="flex justify-end gap-2.5 pt-2">
-        <button onclick="closeResetConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
-          Cancelar
-        </button>
-        <button onclick="confirmResetDatabase()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
-          Sim, Restaurar Catálogo
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Notificação Toast -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
     <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-xs sm:text-sm font-medium">
@@ -1099,7 +1071,7 @@
     // 0. CONFIGURAÇÃO SUPABASE E CACHE LOCAL (LOCALSTORAGE)
     // =========================================================================
     const SUPABASE_URL = "https://ehgzjfwleqqytwloarkd.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_KbXcMU-vMRNQja9q7GAh2g_JXqVqLz7";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVoZ3pqZndsZXFxeXR3bG9hcmtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MTY2MjcsImV4cCI6MjEwODk5MjYyN30.dY64SX6f0udLSr_3P79V45oA0r5d4fcumVzwi8xO67U";
     const TABLE_CHAVES = "chaves";
     const TABLE_MOVIMENTACOES = "movimentacoes_chaves";
 
@@ -1132,7 +1104,7 @@
       if (state === "connected") {
         isSupabaseConnected = true;
         dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        text.textContent = customLabel || "Supabase Online";
+        text.textContent = customLabel || "Supabase Conectado";
         badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-700/70 hover:border-emerald-500 transition cursor-pointer";
       } else if (state === "syncing") {
         dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
@@ -1533,23 +1505,6 @@
         setConnectionBadge("connected");
       } catch (err) {
         console.warn("Supabase delete chave falhou, mantido no cache local:", err.message || err);
-        setConnectionBadge("offline", "Cache Local (Pendente)");
-      }
-    }
-
-    async function sbBulkUpsertKeys(items) {
-      saveCatalogCache();
-      if (!supabaseClient || !Array.isArray(items) || items.length === 0) return;
-      try {
-        setConnectionBadge("syncing", "Sincronizando catálogo...");
-        const payload = items.map(mapKeyToSupabase);
-        const { error } = await supabaseClient
-          .from(TABLE_CHAVES)
-          .upsert(payload, { onConflict: "number" });
-        if (error) throw error;
-        setConnectionBadge("connected");
-      } catch (err) {
-        console.warn("Supabase bulk upsert falhou:", err.message || err);
         setConnectionBadge("offline", "Cache Local (Pendente)");
       }
     }
@@ -3178,27 +3133,6 @@
       URL.revokeObjectURL(url);
     }
 
-    function openResetConfirmModal() {
-      document.getElementById("resetModal").classList.remove("hidden");
-      lucide.createIcons();
-    }
-
-    function closeResetConfirmModal() {
-      document.getElementById("resetModal").classList.add("hidden");
-    }
-
-    async function confirmResetDatabase() {
-      const defaults = buildDefaultCatalog();
-      keysDatabase = defaults;
-      await sbBulkUpsertKeys(defaults);
-      recentlyAddedId = null;
-      catalogCurrentPage = 1;
-      closeResetConfirmModal();
-      setFilter("ALL");
-      clearSearch();
-      showToast("Catálogo restaurado para as 160 posições originais.");
-    }
-
     // =========================================================================
     // 11. TOAST E INICIALIZAÇÃO
     // =========================================================================
@@ -3224,7 +3158,6 @@
         closeDeleteKeyModal();
         closeReturnModal();
         closeDeleteLedgerModal();
-        closeResetConfirmModal();
         closeKeyDropdown();
       }
     });

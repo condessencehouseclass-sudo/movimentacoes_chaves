@@ -1,0 +1,2950 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Chaves — Condomínio Essence House Class</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              850: '#152238',
+              900: '#0f172a',
+              950: '#090e1a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes pulseHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); border-color: #f59e0b; }
+      70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); border-color: #f59e0b; }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    .animate-modal-in {
+      animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .highlight-new {
+      animation: pulseHighlight 1.6s ease-out 2;
+      background-color: #fffbeb !important;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- CABEÇALHO INSTITUCIONAL E NAVEGAÇÃO POR ABAS                          -->
+  <!-- ===================================================================== -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-0">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+            <i data-lucide="key-round" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Portaria & Administração</span>
+              <span class="hidden sm:inline-block text-slate-600">•</span>
+              <span id="liveClockBadge" class="hidden sm:inline-block text-xs font-medium text-slate-300">--/--/---- • --:--</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+              Controle de Chaves — Condomínio Essence House Class
+            </h1>
+          </div>
+        </div>
+
+        <!-- Ações Globais -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="exportCurrentTabCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer" title="Exportar dados da aba atual em CSV compatível com Excel">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+            <span id="exportBtnLabel">Exportar Catálogo (CSV)</span>
+          </button>
+          <button onclick="openResetConfirmModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/60 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 text-xs sm:text-sm font-medium border border-slate-700/80 hover:border-rose-800 transition cursor-pointer" title="Restaurar as 160 posições originais">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span class="hidden md:inline">Restaurar Original</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Abas Principais -->
+      <nav class="flex items-center gap-2 sm:gap-4 border-t border-slate-800/80 pt-1 overflow-x-auto" aria-label="Abas do Sistema">
+        <button
+          id="tabBtnCatalog"
+          onclick="switchMainTab('catalog')"
+          class="tab-btn group relative inline-flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-amber-400 border-b-2 border-amber-400 transition whitespace-nowrap cursor-pointer"
+        >
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span>Catálogo de Chaves</span>
+          <span id="tabCatalogBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">160</span>
+        </button>
+
+        <button
+          id="tabBtnLedger"
+          onclick="switchMainTab('ledger')"
+          class="tab-btn group relative inline-flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition whitespace-nowrap cursor-pointer"
+        >
+          <i data-lucide="book-open-check" class="w-4 h-4"></i>
+          <span>Livro de Movimentação</span>
+          <span id="tabLedgerOpenBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">0 em aberto</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTEÚDO PRINCIPAL                                                    -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: CATÁLOGO DE CHAVES                                           -->
+    <!-- =================================================================== -->
+    <section id="viewCatalogTab" class="space-y-6 animate-fade-in">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        
+        <!-- Topo do Card -->
+        <div class="p-5 sm:p-7 bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 text-white border-b border-slate-800">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/25 text-amber-300 text-xs font-semibold">
+                <i data-lucide="key" class="w-3.5 h-3.5"></i>
+                <span id="headerTotalSlotsText">Claviculário Digital • 160 Posições</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                Banco de Dados de Chaves Catalogadas
+              </h2>
+              <p class="text-sm text-slate-300 max-w-2xl">
+                Consulte posições, registre retiradas/devoluções, edite informações com validação ou adicione novas chaves nas vagas livres (150–160) e sequenciais (161+).
+              </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+              <button onclick="openRegisterModal()" class="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition transform hover:-translate-y-0.5 cursor-pointer">
+                <i data-lucide="plus-circle" class="w-5 h-5 stroke-[2.25]"></i>
+                <span>+ Registrar Nova Chave</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs do Catálogo -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-6 border-t border-slate-700/70">
+            <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-400">Chaves Cadastradas</span>
+                <i data-lucide="key" class="w-4 h-4 text-amber-400"></i>
+              </div>
+              <p id="statRegistered" class="text-2xl font-bold text-white mt-1">149</p>
+              <span class="text-[11px] text-slate-400">Identificadas no sistema</span>
+            </div>
+
+            <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-400">Vagas Livres</span>
+                <i data-lucide="bookmark-plus" class="w-4 h-4 text-sky-400"></i>
+              </div>
+              <p id="statAvailableSlots" class="text-2xl font-bold text-sky-300 mt-1">11</p>
+              <span class="text-[11px] text-slate-400">Ganchos disponíveis</span>
+            </div>
+
+            <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-400">Na Portaria</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <p id="statInPortaria" class="text-2xl font-bold text-emerald-400 mt-1">149</p>
+              <span class="text-[11px] text-slate-400">Disponíveis para retirada</span>
+            </div>
+
+            <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-400">Emprestadas</span>
+                <i data-lucide="arrow-up-right-circle" class="w-4 h-4 text-amber-400"></i>
+              </div>
+              <p id="statInUse" class="text-2xl font-bold text-amber-300 mt-1">0</p>
+              <span class="text-[11px] text-slate-400">Aguardando devolução</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Pesquisa, Paginação e Filtros -->
+        <div class="p-4 sm:p-6 bg-slate-50/80 border-b border-slate-200 space-y-4">
+          <div class="flex flex-col md:flex-row gap-3">
+            <!-- Busca -->
+            <div class="relative flex-1">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <i data-lucide="search" class="w-5 h-5"></i>
+              </div>
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Buscar por número (ex: 67, 147) ou nome (ex: PUC, TIPO 5, GÁS, BOMBA)..."
+                class="w-full pl-11 pr-10 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 shadow-sm transition"
+              />
+              <button
+                id="clearSearchBtn"
+                onclick="clearSearch()"
+                class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                title="Limpar busca"
+              >
+                <i data-lucide="x-circle" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Itens por Página + Modo de Visualização -->
+            <div class="flex items-center justify-between sm:justify-end gap-2.5">
+              <div class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-300 shadow-2xs">
+                <label for="pageSizeSelect" class="text-xs font-medium text-slate-500 whitespace-nowrap">Por página:</label>
+                <select id="pageSizeSelect" onchange="changePageSize(this.value)" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer">
+                  <option value="15" selected>15</option>
+                  <option value="30">30</option>
+                  <option value="50">50</option>
+                  <option value="200">Todas</option>
+                </select>
+              </div>
+
+              <div class="inline-flex rounded-xl bg-slate-200/80 p-1 border border-slate-300/60">
+                <button
+                  id="viewTableBtn"
+                  onclick="setViewMode('table')"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer"
+                >
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                  <span>Lista</span>
+                </button>
+                <button
+                  id="viewGridBtn"
+                  onclick="setViewMode('grid')"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+                >
+                  <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                  <span>Cards</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pílulas de Filtro -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1" id="filterPills">
+            <button data-filter="ALL" class="filter-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shadow-sm transition whitespace-nowrap cursor-pointer">
+              Todas (160)
+            </button>
+            <button data-filter="Áreas Comuns / PUC" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-200/70 border border-slate-200 transition whitespace-nowrap cursor-pointer">
+              Áreas Comuns/PUC
+            </button>
+            <button data-filter="Pavimentos Tipo" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-200/70 border border-slate-200 transition whitespace-nowrap cursor-pointer">
+              Pavimentos Tipo 1-16
+            </button>
+            <button data-filter="Infraestrutura" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-200/70 border border-slate-200 transition whitespace-nowrap cursor-pointer">
+              Infraestrutura/Técnica
+            </button>
+            <button data-filter="Portaria / Administração" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-200/70 border border-slate-200 transition whitespace-nowrap cursor-pointer">
+              Portaria/Administração
+            </button>
+            <button data-filter="EM_USO" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-amber-700 hover:bg-amber-50 border border-amber-200 transition whitespace-nowrap cursor-pointer">
+              Emprestadas
+            </button>
+            <button data-filter="VAGAS" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-sky-700 hover:bg-sky-50 border border-sky-200 transition whitespace-nowrap cursor-pointer">
+              Vagas Disponíveis
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Resumo -->
+        <div class="px-4 sm:px-6 py-2.5 bg-white border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-500 gap-1">
+          <span id="resultsCount">Mostrando 1–15 de 160 chaves</span>
+          <span class="hidden sm:inline">Use os botões de ação à direita para Retirar/Devolver, Editar ou Apagar cada registro</span>
+        </div>
+
+        <!-- Container de Lista / Cards -->
+        <div id="catalogContainer" class="divide-y divide-slate-100">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <!-- Estado Vazio -->
+        <div id="emptyState" class="hidden py-16 px-4 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="search-x" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-base font-semibold text-slate-900">Nenhuma chave encontrada</h3>
+          <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            Nenhum registro corresponde à sua busca ou filtro atual.
+          </p>
+          <div class="mt-4 flex items-center justify-center gap-3">
+            <button onclick="clearSearch(); setFilter('ALL')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+              Limpar Filtros
+            </button>
+            <button onclick="openRegisterModal()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold hover:bg-amber-400 cursor-pointer">
+              + Registrar Nova Chave
+            </button>
+          </div>
+        </div>
+
+        <!-- Rodapé de Paginação -->
+        <div id="catalogPaginationBar" class="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p id="paginationSummaryBottom" class="text-xs font-medium text-slate-600">
+            Página 1 de 11
+          </p>
+          <div id="paginationControls" class="flex items-center gap-1.5 flex-wrap justify-center">
+            <!-- Paginação gerada via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: LIVRO DE MOVIMENTAÇÃO (RETIRADA E DEVOLUÇÃO)                 -->
+    <!-- =================================================================== -->
+    <section id="viewLedgerTab" class="hidden space-y-6 animate-fade-in">
+      
+      <!-- Formulário de Novo Registro de Retirada -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-5 sm:px-7 py-4 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
+              <i data-lucide="clipboard-signature" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Registrar Retirada de Chave</h2>
+              <p class="text-xs text-slate-300">Protocolo da portaria • Data e horário preenchidos automaticamente</p>
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold text-amber-300 self-start sm:self-auto">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+            <span id="formAutoDatePreview">Data: Hoje</span>
+          </div>
+        </div>
+
+        <form id="ledgerForm" onsubmit="handleLedgerCreate(event)" class="p-5 sm:p-7 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            
+            <!-- 1. Nome -->
+            <div class="md:col-span-4">
+              <label for="ledgerPersonName" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                1. Nome (Quem retirou) <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                </span>
+                <input
+                  type="text"
+                  id="ledgerPersonName"
+                  required
+                  placeholder="Ex: Leonardo, Naturgy, Téc. Elevador..."
+                  class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition"
+                />
+              </div>
+            </div>
+
+            <!-- 2. Destino / AP -->
+            <div class="md:col-span-4">
+              <label for="ledgerDestination" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                2. Destino / AP <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                </span>
+                <input
+                  type="text"
+                  id="ledgerDestination"
+                  list="destinationSuggestions"
+                  required
+                  placeholder="Ex: AP 303, 1404, Cond., Piscina..."
+                  class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition"
+                />
+                <datalist id="destinationSuggestions">
+                  <option value="Cond.">
+                  <option value="Piscina">
+                  <option value="Academia">
+                  <option value="Brinquedoteca">
+                  <option value="Salão de Festas">
+                  <option value="Elev.">
+                  <option value="PUC">
+                  <option value="Portaria">
+                </datalist>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                <span class="text-[10px] font-semibold text-slate-400">Rápido:</span>
+                <button type="button" onclick="setQuickDestination('Cond.')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition cursor-pointer">Cond.</button>
+                <button type="button" onclick="setQuickDestination('Piscina')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition cursor-pointer">Piscina</button>
+                <button type="button" onclick="setQuickDestination('Academia')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition cursor-pointer">Academia</button>
+                <button type="button" onclick="setQuickDestination('Brinquedoteca')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition cursor-pointer">Brinquedoteca</button>
+                <button type="button" onclick="setQuickDestination('Elev.')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition cursor-pointer">Elev.</button>
+              </div>
+            </div>
+
+            <!-- 3. Porteiro / Responsável + Horário -->
+            <div class="md:col-span-4">
+              <label for="ledgerPickupBy" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                3. Porteiro / Responsável <span class="text-rose-500">*</span>
+              </label>
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    type="text"
+                    id="ledgerPickupBy"
+                    required
+                    oninput="handlePickupNameInput(this.value)"
+                    placeholder="Nome do porteiro..."
+                    class="w-full pl-9 pr-3 py-2.5 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition"
+                  />
+                </div>
+                <div class="w-28 shrink-0">
+                  <input
+                    type="time"
+                    id="ledgerPickupTime"
+                    required
+                    class="w-full px-2.5 py-2.5 bg-amber-50/70 border border-amber-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <span class="block text-[10px] text-slate-400 mt-1 text-center">Hora auto</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Chaves Levadas -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label for="keyMultiSearchInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                4. Chaves Levadas (Selecione uma ou várias chaves do catálogo) <span class="text-rose-500">*</span>
+              </label>
+              <span id="selectedKeysCounter" class="text-xs font-semibold text-amber-700">
+                Nenhuma chave selecionada
+              </span>
+            </div>
+
+            <div id="selectedKeysChips" class="flex flex-wrap gap-2 empty:hidden"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 relative">
+              <div class="md:col-span-7 relative">
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    type="text"
+                    id="keyMultiSearchInput"
+                    autocomplete="off"
+                    onfocus="openKeyDropdown()"
+                    oninput="filterKeyDropdown(this.value)"
+                    placeholder="Digite o número ou nome da chave para adicionar (ex: 67, 71, 16, Piscina)..."
+                    class="w-full pl-9 pr-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div id="keyMultiDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 max-h-60 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+              </div>
+
+              <div class="md:col-span-5 flex gap-2">
+                <input
+                  type="text"
+                  id="customKeyInput"
+                  onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addCustomKeyChip(); }"
+                  placeholder="Chave avulsa / TAG / Obs..."
+                  class="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <button
+                  type="button"
+                  onclick="addCustomKeyChip()"
+                  class="px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition shrink-0 cursor-pointer"
+                >
+                  + Avulsa
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <div id="ledgerFormError" class="hidden text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+              <span id="ledgerFormErrorText"></span>
+            </div>
+            <div class="text-xs text-slate-500">
+              Ao confirmar, as chaves selecionadas ficarão marcadas como <strong>Emprestadas</strong> no Catálogo.
+            </div>
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-bold text-sm shadow-md shadow-amber-500/20 transition shrink-0 cursor-pointer"
+            >
+              <i data-lucide="check-circle-2" class="w-4 h-4 stroke-[2.25]"></i>
+              <span>Confirmar Retirada</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tabela de Histórico do Livro de Movimentação -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="p-5 sm:p-6 bg-slate-50/80 border-b border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">Livro de Movimentação do Claviculário</h3>
+              <p class="text-xs text-slate-500">Controle de empréstimos em aberto, registro de devoluções e exclusão de lançamentos</p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="setLedgerFilter('ALL')" data-ledger-filter="ALL" class="ledger-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shadow-2xs transition cursor-pointer">
+                Todos
+              </button>
+              <button onclick="setLedgerFilter('OPEN')" data-ledger-filter="OPEN" class="ledger-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-amber-800 border border-amber-300 hover:bg-amber-50 transition cursor-pointer">
+                Em Aberto
+              </button>
+              <button onclick="setLedgerFilter('RETURNED')" data-ledger-filter="RETURNED" class="ledger-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50 transition cursor-pointer">
+                Devolvidas
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+              <input
+                type="text"
+                id="ledgerSearchInput"
+                oninput="handleLedgerSearch(this.value)"
+                placeholder="Buscar no livro por nome, AP/destino, chave ou porteiro..."
+                class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
+            <div class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-300 self-start sm:self-auto">
+              <label for="ledgerPageSizeSelect" class="text-xs font-medium text-slate-500">Por página:</label>
+              <select id="ledgerPageSizeSelect" onchange="changeLedgerPageSize(this.value)" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer">
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3.5 px-4">Nome</th>
+                <th class="py-3.5 px-4">AP / Destino</th>
+                <th class="py-3.5 px-4">Data</th>
+                <th class="py-3.5 px-4">Retirada</th>
+                <th class="py-3.5 px-4">Retorno</th>
+                <th class="py-3.5 px-4">Chaves</th>
+                <th class="py-3.5 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Linhas renderizadas via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="ledgerEmptyState" class="hidden py-14 px-4 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="book-open" class="w-6 h-6"></i>
+          </div>
+          <h4 class="text-sm font-bold text-slate-900">Nenhum lançamento encontrado</h4>
+          <p class="text-xs text-slate-500 mt-1">Utilize o formulário acima para registrar a retirada de chaves na portaria.</p>
+        </div>
+
+        <div id="ledgerPaginationBar" class="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p id="ledgerPaginationSummary" class="text-xs font-medium text-slate-600">
+            Mostrando 0 de 0 registros
+          </p>
+          <div id="ledgerPaginationControls" class="flex items-center gap-1.5 flex-wrap justify-center"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+    <p>Condomínio Essence House Class • Sistema Digital de Controle de Chaves e Portaria</p>
+    <p>Dados salvos automaticamente no navegador.</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: REGISTRAR NOVA CHAVE                                         -->
+  <!-- ===================================================================== -->
+  <div id="registerModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-modal-in">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Registrar Nova Chave</h3>
+            <p class="text-xs text-slate-400">Adicione uma identificação ao claviculário</p>
+          </div>
+        </div>
+        <button onclick="closeRegisterModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="p-6 space-y-5">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Posição no Claviculário
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label id="modeAvailableLabel" class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-amber-500 bg-amber-50/60 cursor-pointer transition">
+              <input type="radio" name="registerMode" value="available" checked onchange="toggleRegisterMode('available')" class="mt-0.5 accent-amber-600" />
+              <div>
+                <span class="block text-xs font-bold text-slate-900">Ocupar Vaga Livre</span>
+                <span id="availableCountHint" class="block text-[11px] text-slate-600">Posições 150 a 160</span>
+              </div>
+            </label>
+
+            <label id="modeNextLabel" class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition">
+              <input type="radio" name="registerMode" value="next" onchange="toggleRegisterMode('next')" class="mt-0.5 accent-amber-600" />
+              <div>
+                <span class="block text-xs font-bold text-slate-900">Nova Posição (161+)</span>
+                <span id="nextNumberHint" class="block text-[11px] text-slate-500">Próximo número: #161</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-1">
+            <label for="keyNumberInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Número <span class="text-rose-500">*</span>
+            </label>
+            <select id="availableSlotSelect" onchange="syncSlotToInput()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            <input
+              type="number"
+              id="keyNumberInput"
+              min="1"
+              required
+              class="hidden w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="keyCategorySelect" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Categoria / Setor
+            </label>
+            <select id="keyCategorySelect" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="AUTO">Detectar automaticamente pelo nome</option>
+              <option value="Áreas Comuns / PUC">Áreas Comuns/PUC</option>
+              <option value="Pavimentos Tipo">Pavimentos Tipo 1-16</option>
+              <option value="Infraestrutura">Infraestrutura/Técnica</option>
+              <option value="Portaria / Administração">Portaria/Administração</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="keyDescriptionInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Descrição / Identificação da Chave <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="keyDescriptionInput"
+            required
+            placeholder="Ex: PORTÃO GARAGEM SUBSOLO"
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold uppercase text-slate-900 placeholder:font-normal placeholder:normal-case placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-1">
+            <label for="keyCopiesInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Qtd. de Cópias
+            </label>
+            <input
+              type="number"
+              id="keyCopiesInput"
+              value="1"
+              min="1"
+              max="50"
+              class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="keyNotesInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Observações (Opcional)
+            </label>
+            <input
+              type="text"
+              id="keyNotesInput"
+              placeholder="Ex: Chaveiro azul, cópia reserva..."
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+        </div>
+
+        <div id="registerErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="registerErrorText"></span>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeRegisterModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold shadow-md shadow-amber-500/20 transition cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4 stroke-[2.5]"></i>
+            <span>Salvar no Catálogo</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: EDITAR REGISTRO COMPLETO                                     -->
+  <!-- ===================================================================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-modal-in">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span id="editKeyBadge" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-sm">
+            #001
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-white">Editar Registro</h3>
+            <p class="text-xs text-slate-400">Altere numeração, descrição, status ou observações</p>
+          </div>
+        </div>
+        <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveEditChanges(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-1">
+            <label for="editNumberInput" class="block text-xs font-semibold text-slate-700 mb-1">
+              Número <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="number"
+              id="editNumberInput"
+              min="1"
+              required
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="editCategorySelect" class="block text-xs font-semibold text-slate-700 mb-1">
+              Setor / Categoria
+            </label>
+            <select id="editCategorySelect" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Áreas Comuns / PUC">Áreas Comuns/PUC</option>
+              <option value="Pavimentos Tipo">Pavimentos Tipo 1-16</option>
+              <option value="Infraestrutura">Infraestrutura/Técnica</option>
+              <option value="Portaria / Administração">Portaria/Administração</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="editDescriptionInput" class="block text-xs font-semibold text-slate-700 mb-1">
+            Descrição / Identificação <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="editDescriptionInput"
+            required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editCopiesInput" class="block text-xs font-semibold text-slate-700 mb-1">
+              Quantidade de Cópias
+            </label>
+            <input
+              type="number"
+              id="editCopiesInput"
+              min="1"
+              max="50"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <label for="editStatusSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+              Status Atual
+            </label>
+            <select id="editStatusSelect" onchange="toggleEditLoanFields(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="PORTARIA">Na Portaria (Disponível)</option>
+              <option value="EMPRESTADA">Emprestada (Em Uso)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Campos de Empréstimo quando status for Emprestada -->
+        <div id="editLoanFieldsBox" class="hidden p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 space-y-3">
+          <p class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+            <i data-lucide="user-check" class="w-4 h-4 text-amber-600"></i>
+            Dados da Retirada Ativa
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-900 mb-1">Responsável / Pessoa *</label>
+              <input
+                type="text"
+                id="editHolderInput"
+                placeholder="Nome de quem retirou"
+                class="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-900 mb-1">Destino / AP *</label>
+              <input
+                type="text"
+                id="editDestinationInput"
+                placeholder="Ex: AP 402, Cond."
+                class="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="editNotesInput" class="block text-xs font-semibold text-slate-700 mb-1">
+            Observações
+          </label>
+          <input
+            type="text"
+            id="editNotesInput"
+            placeholder="Adicionar observação sobre esta chave..."
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
+          />
+        </div>
+
+        <div id="editErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="editErrorText"></span>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Salvar Alterações</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: APAGAR REGISTRO (DUAS OPÇÕES SEGURAS)                        -->
+  <!-- ===================================================================== -->
+  <div id="deleteKeyModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-modal-in">
+      <div class="px-6 py-4 bg-rose-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-rose-300">
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Apagar Registro</h3>
+            <p id="deleteKeySubtitle" class="text-xs text-rose-200">Posição #001</p>
+          </div>
+        </div>
+        <button onclick="closeDeleteKeyModal()" class="p-1.5 rounded-lg text-rose-200 hover:text-white hover:bg-rose-900 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span id="deleteKeyBadge" class="inline-block px-2 py-0.5 rounded bg-slate-900 text-amber-400 font-bold text-xs mb-1">#001</span>
+          <p id="deleteKeyDesc" class="text-sm font-bold text-slate-900">DESCRIÇÃO DA CHAVE</p>
+        </div>
+
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Escolha como deseja remover este registro do catálogo:
+        </p>
+
+        <div class="space-y-2.5">
+          <!-- Opção 1: Liberar apenas a posição -->
+          <button
+            type="button"
+            onclick="executeDeleteKey('RELEASE')"
+            class="w-full text-left p-3.5 rounded-xl border-2 border-sky-200 hover:border-sky-400 bg-sky-50/50 hover:bg-sky-50 transition flex items-start gap-3 cursor-pointer"
+          >
+            <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="bookmark-minus" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <span class="block text-xs font-bold text-slate-900">1. Liberar apenas a posição (Manter gancho livre)</span>
+              <span class="block text-[11px] text-slate-600 mt-0.5">Apaga os dados da chave, mas mantém o número disponível como "Vaga Livre" no claviculário.</span>
+            </div>
+          </button>
+
+          <!-- Opção 2: Excluir linha completamente -->
+          <button
+            type="button"
+            onclick="executeDeleteKey('DELETE_ROW')"
+            class="w-full text-left p-3.5 rounded-xl border-2 border-rose-200 hover:border-rose-500 bg-rose-50/50 hover:bg-rose-50 transition flex items-start gap-3 cursor-pointer"
+          >
+            <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="x-octagon" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <span class="block text-xs font-bold text-rose-900">2. Excluir a linha completamente do catálogo</span>
+              <span class="block text-[11px] text-rose-700 mt-0.5">Remove definitivamente esta posição e seu número do banco de dados.</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button type="button" onclick="closeDeleteKeyModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: REGISTRAR RETORNO DE CHAVE (LIVRO DE MOVIMENTAÇÃO)           -->
+  <!-- ===================================================================== -->
+  <div id="returnModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-modal-in">
+      <div class="px-6 py-4 bg-emerald-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+            <i data-lucide="corner-down-left" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Registrar Devolução</h3>
+            <p class="text-xs text-emerald-200">Horário preenchido automaticamente</p>
+          </div>
+        </div>
+        <button onclick="closeReturnModal()" class="p-1.5 rounded-lg text-emerald-200 hover:text-white hover:bg-emerald-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleReturnSubmit(event)" class="p-6 space-y-4">
+        <div id="returnSummaryCard" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs"></div>
+
+        <div>
+          <label for="returnByInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Nome de quem recebeu / devolveu <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="returnByInput"
+            required
+            oninput="handleReturnNameInput(this.value)"
+            placeholder="Digite o nome do porteiro ou responsável..."
+            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div>
+          <label for="returnTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Horário de Devolução
+          </label>
+          <input
+            type="time"
+            id="returnTimeInput"
+            required
+            class="w-full px-3.5 py-2.5 bg-emerald-50/70 border border-emerald-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeReturnModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Confirmar Devolução</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: CONFIRMAÇÃO DE EXCLUSÃO DE LANÇAMENTO DO LIVRO               -->
+  <!-- ===================================================================== -->
+  <div id="deleteLedgerModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 animate-modal-in space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Apagar Lançamento do Livro?</h3>
+          <p class="text-xs text-slate-500">Esta ação removerá o registro de movimentação.</p>
+        </div>
+      </div>
+      <p id="deleteLedgerText" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeDeleteLedgerModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+          Cancelar
+        </button>
+        <button onclick="confirmDeleteLedgerRecord()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
+          Sim, Apagar Lançamento
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: CONFIRMAÇÃO DE RESTAURAÇÃO DO CATÁLOGO                       -->
+  <!-- ===================================================================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 animate-modal-in space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Restaurar Catálogo Original?</h3>
+          <p class="text-xs text-slate-500">Voltará às 160 posições originais da planilha.</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        As alterações manuais no catálogo serão restauradas para o padrão original (chaves 1 a 149 preenchidas e 150 a 160 vagas livres).
+      </p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeResetConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+          Cancelar
+        </button>
+        <button onclick="confirmResetDatabase()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
+          Sim, Restaurar Catálogo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificação Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-xs sm:text-sm font-medium">
+      <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+      <span id="toastMessage">Operação realizada com sucesso!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BANCO DE DADOS EXATO DAS 160 POSIÇÕES INICIAIS
+    // =========================================================================
+    const INITIAL_KEYS_MAP = {
+      1: "ÁGUA RUA",
+      2: "GÁS RUA",
+      3: "CASA DE BOMBA",
+      4: "PORTINHOLA ESCADA",
+      5: "GÁS JARDIM",
+      6: "MEDIDOR GERAL",
+      7: "DEPÓSITO G1",
+      8: "ELÉTRICA G1",
+      9: "ESPECIAIS G1",
+      10: "ELÉTRICA G2",
+      11: "ESPECIAIS G2",
+      12: "CASA DE MÁQUINA DA SAUNA",
+      13: "VISITA SPA",
+      14: "GÁS DO PUC",
+      15: "COZINHA DO SALÃO DE FESTAS",
+      16: "SALÃO DE FESTAS",
+      17: "ÁGUA DO PUC",
+      18: "LIXEIRA DO PUC",
+      19: "BANHEIRO EXTERNO PUC LADO ESQUERDO",
+      20: "BANHEIRO EXTERNO PUC LADO DIREITO",
+      21: "ELÉTRICA PUC",
+      22: "ESPECIAIS PUC",
+      23: "BRINQUEDOTECA PARA HALL",
+      24: "JARDIM DA BRINQUEDOTECA",
+      25: "PORTINHOLA CENTRAL DE MEDIÇÃO",
+      26: "BANHEIRO SALÃO DE JOGOS",
+      27: "QUADRO DE AVISOS PUC",
+      28: "SALÃO DE FESTAS 2° PORTA",
+      29: "ACESSO PARA PISCINA SPACE GRILL",
+      30: "CADEADO DA QUADRA",
+      31: "BRINQUEDOTECA PARA SALÃO",
+      32: "PORTA DE VIDRO DO TÉRREO",
+      33: "PORTA HALL PUC/DIREITA",
+      34: "BARRELHETE",
+      35: "CHAVEIRO DA PORTARIA",
+      36: "HALL TELHADO FRENTE",
+      37: "HALL TELHADO FUNDOS",
+      38: "CASA DE ANTENA TELHADO",
+      39: "DEPÓSITO DO TELHADO FRENTE",
+      40: "DEPÓSITO DO TELHADO FUNDOS",
+      41: "HALL CIRCULAÇÃO PUC LADO ESQUERDO",
+      42: "QUADRO DE AVISOS PORTARIA",
+      43: "ARMÁRIO DA PORTARIA",
+      44: "BOMBA DE REUSO",
+      45: "HALL CIRCULAÇÃO PUC LADO DIREITO",
+      46: "CHAVEIRO DO PUC",
+      47: "TIPO 1 - ESPECIAIS",
+      48: "TIPO 1 - ELÉTRICA",
+      49: "TIPO 1 - GÁS",
+      50: "TIPO 1 - ÁGUA",
+      51: "TIPO 2 - ESPECIAIS",
+      52: "TIPO 2 - ELÉTRICA",
+      53: "TIPO 2 - GÁS",
+      54: "TIPO 2 - ÁGUA",
+      55: "TIPO 3 - ESPECIAIS",
+      56: "TIPO 3 - ELÉTRICA",
+      57: "TIPO 3 - GÁS",
+      58: "TIPO 3 - ÁGUA",
+      59: "TIPO 4 - ESPECIAIS",
+      60: "TIPO 4 - ELÉTRICA",
+      61: "TIPO 4 - GÁS",
+      62: "TIPO 4 - ÁGUA",
+      63: "TIPO 5 - ESPECIAIS",
+      64: "TIPO 5 - ELÉTRICA",
+      65: "TIPO 5 - GÁS",
+      66: "TIPO 5 - ÁGUA",
+      67: "TIPO 6 - ESPECIAIS",
+      68: "TIPO 6 - ELÉTRICA",
+      69: "TIPO 6 - GÁS",
+      70: "TIPO 6 - ÁGUA",
+      71: "TIPO 7 - ESPECIAIS",
+      72: "TIPO 7 - ELÉTRICA",
+      73: "TIPO 7 - GÁS",
+      74: "TIPO 7 - ÁGUA",
+      75: "TIPO 8 - ESPECIAIS",
+      76: "TIPO 8 - ELÉTRICA",
+      77: "TIPO 8 - GÁS",
+      78: "TIPO 8 - ÁGUA",
+      79: "TIPO 9 - ESPECIAIS",
+      80: "TIPO 9 - ELÉTRICA",
+      81: "TIPO 9 - GÁS",
+      82: "TIPO 9 - ÁGUA",
+      83: "TIPO 10 - ESPECIAIS",
+      84: "TIPO 10 - ELÉTRICA",
+      85: "TIPO 10 - GÁS",
+      86: "TIPO 10 - ÁGUA",
+      87: "TIPO 11 - ESPECIAIS",
+      88: "TIPO 11 - ELÉTRICA",
+      89: "TIPO 11 - GÁS",
+      90: "TIPO 11 - ÁGUA",
+      91: "TIPO 12 - ESPECIAIS",
+      92: "TIPO 12 - ELÉTRICA",
+      93: "TIPO 12 - GÁS",
+      94: "TIPO 12 - ÁGUA",
+      95: "TIPO 13 - ESPECIAIS",
+      96: "TIPO 13 - ELÉTRICA",
+      97: "TIPO 13 - GÁS",
+      98: "TIPO 13 - ÁGUA",
+      99: "TIPO 14 - ESPECIAIS",
+      100: "TIPO 14 - ELÉTRICA",
+      101: "TIPO 14 - GÁS",
+      102: "TIPO 14 - ÁGUA",
+      103: "TIPO 15 - ESPECIAIS",
+      104: "TIPO 15 - ELÉTRICA",
+      105: "TIPO 15 - GÁS",
+      106: "TIPO 15 - ÁGUA",
+      107: "TIPO 16 - ESPECIAIS",
+      108: "TIPO 16 - ELÉTRICA",
+      109: "TIPO 16 - GÁS",
+      110: "TIPO 16 - ÁGUA",
+      111: "MEDIDORES ENEL",
+      112: "CME SERVIÇO",
+      113: "CME SOCIAL BLOCO 1 E 2",
+      114: "CME SOCIAL BLOCO 3 E 4",
+      115: "CENTRAL CME",
+      116: "CASA DE BOMBA PISCINA G2",
+      117: "LIXEIRA TÉRREO",
+      118: "LIXEIRA G1",
+      119: "LIXEIRA G2",
+      120: "TIPO 1 - HALL 1/2 HALL 3/4 LIXEIRA",
+      121: "TIPO 2 - HALL 1/2 HALL 3/4 LIXEIRA",
+      122: "TIPO 3 - HALL 1/2 HALL 3/4 LIXEIRA",
+      123: "TIPO 4 - HALL 1/2 HALL 3/4 LIXEIRA",
+      124: "TIPO 5 - HALL 1/2 HALL 3/4 LIXEIRA",
+      125: "TIPO 6 - HALL 1/2 HALL 3/4 LIXEIRA",
+      126: "TIPO 7 - HALL 1/2 HALL 3/4 LIXEIRA",
+      127: "TIPO 8 - HALL 1/2 HALL 3/4 LIXEIRA",
+      128: "TIPO 9 - HALL 1/2 HALL 3/4 LIXEIRA",
+      129: "TIPO 10 - HALL 1/2 HALL 3/4 LIXEIRA",
+      130: "TIPO 11 - HALL 1/2 HALL 3/4 LIXEIRA",
+      131: "TIPO 12 - HALL 1/2 HALL 3/4 LIXEIRA",
+      132: "TIPO 13 - HALL 1/2 HALL 3/4 LIXEIRA",
+      133: "TIPO 14 - HALL 1/2 HALL 3/4 LIXEIRA",
+      134: "TIPO 15 - HALL 1/2 HALL 3/4 LIXEIRA",
+      135: "TIPO 16 - HALL 1/2 HALL 3/4 LIXEIRA",
+      136: "CADEADO TAMPA CISTERNA N°1",
+      137: "CADEADO TAMPA CISTERNA N°2",
+      138: "CADEADO N° 1 CAIXA D'GUA",
+      139: "CADEADO N° 2 CAIXA D'GUA",
+      140: "PORTINHOLA DOS ELEVADORES COBERTURA",
+      141: "COPA",
+      142: "GERADOR",
+      143: "PORTA RECEPÇÃO CONDOMÍNIO",
+      144: "CHAVE EXTERNA DA SAUNA",
+      145: "CADEADO PISCINA",
+      146: "BARRELHETE SPA EXTERNO",
+      147: "CHAVES ARMÁRIOS DA PORTARIA (BALCÃO)",
+      148: "RACK DO PUC",
+      149: "MOTOR DO PORTÃO PRINCIPAL"
+    };
+
+    const STORAGE_KEYS_DB = "essence_house_class_keys_v3";
+    const STORAGE_LEDGER_DB = "essence_house_class_ledger_v3";
+
+    // Estado Global
+    let keysDatabase = [];
+    let ledgerRecords = [];
+    let activeMainTab = "catalog";
+
+    // Estado da Aba 1 (Catálogo)
+    let currentFilter = "ALL";
+    let currentSearch = "";
+    let viewMode = "table";
+    let catalogCurrentPage = 1;
+    let catalogPageSize = 15;
+    let recentlyAddedId = null;
+
+    // Estados de Modais
+    let activeEditOriginalNumber = null;
+    let activeDeleteKeyNumber = null;
+    let activeDeleteLedgerId = null;
+    let activeReturnRecordId = null;
+
+    // Estado da Aba 2 (Livro de Movimentação)
+    let selectedLedgerKeys = [];
+    let ledgerFilter = "ALL";
+    let ledgerSearch = "";
+    let ledgerCurrentPage = 1;
+    let ledgerPageSize = 10;
+    let pickupTimeAutoSet = false;
+    let returnTimeAutoSet = false;
+
+    // =========================================================================
+    // 2. UTILITÁRIOS DE DATA, HORA E FORMATAÇÃO
+    // =========================================================================
+    function getFormattedDateBR(dateObj = new Date()) {
+      const dd = String(dateObj.getDate()).padStart(2, "0");
+      const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const yyyy = dateObj.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function getFormattedTimeHHMM(dateObj = new Date()) {
+      const hh = String(dateObj.getHours()).padStart(2, "0");
+      const min = String(dateObj.getMinutes()).padStart(2, "0");
+      return `${hh}:${min}`;
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const dateStr = getFormattedDateBR(now);
+      const timeStr = getFormattedTimeHHMM(now);
+      const headerClock = document.getElementById("liveClockBadge");
+      const formDatePreview = document.getElementById("formAutoDatePreview");
+      if (headerClock) headerClock.textContent = `${dateStr} • ${timeStr}`;
+      if (formDatePreview) formDatePreview.textContent = `Data: ${dateStr}`;
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .toString()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
+
+    function escapeHTML(str) {
+      if (!str) return "";
+      return str
+        .toString()
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // =========================================================================
+    // 3. PERSISTÊNCIA E SINCRONIZAÇÃO ENTRE CATÁLOGO E LIVRO
+    // =========================================================================
+    function inferCategory(description) {
+      if (!description) return "Vaga Disponível";
+      const d = description.toUpperCase();
+      if (d.startsWith("TIPO ")) return "Pavimentos Tipo";
+      if (d.includes("PORTARIA") || d.includes("RECEPÇÃO") || d.includes("COPA") || d.includes("QUADRO DE AVISOS")) {
+        return "Portaria / Administração";
+      }
+      if (
+        d.includes("ÁGUA") || d.includes("D'GUA") || d.includes("GÁS") || d.includes("ELÉTRICA") ||
+        d.includes("BOMBA") || d.includes("MEDIDOR") || d.includes("CME") || d.includes("ENEL") ||
+        d.includes("GERADOR") || d.includes("CISTERNA") || d.includes("BARRELHETE") ||
+        d.includes("ELEVADOR") || d.includes("ANTENA") || d.includes("RACK") ||
+        d.includes("ESPECIAIS") || d.includes("MOTOR") || d.includes("TELHADO") || d.includes("LIXEIRA")
+      ) {
+        return "Infraestrutura";
+      }
+      if (
+        d.includes("PUC") || d.includes("SALÃO") || d.includes("BRINQUEDOTECA") ||
+        d.includes("PISCINA") || d.includes("QUADRA") || d.includes("SAUNA") ||
+        d.includes("SPA") || d.includes("JARDIM") || d.includes("BANHEIRO") ||
+        d.includes("GRILL") || d.includes("HALL")
+      ) {
+        return "Áreas Comuns / PUC";
+      }
+      return "Outros";
+    }
+
+    function buildDefaultCatalog() {
+      const list = [];
+      for (let i = 1; i <= 160; i++) {
+        const desc = INITIAL_KEYS_MAP[i] || "";
+        list.push({
+          number: i,
+          description: desc,
+          category: desc ? inferCategory(desc) : "Vaga Disponível",
+          copies: 1,
+          notes: ""
+        });
+      }
+      return list;
+    }
+
+    function loadDatabases() {
+      try {
+        const savedKeys = localStorage.getItem(STORAGE_KEYS_DB);
+        if (savedKeys) {
+          const parsedKeys = JSON.parse(savedKeys);
+          if (Array.isArray(parsedKeys) && parsedKeys.length > 0) {
+            keysDatabase = parsedKeys;
+          }
+        }
+      } catch (err) {
+        console.error("Erro ao carregar catálogo:", err);
+      }
+      if (keysDatabase.length === 0) {
+        keysDatabase = buildDefaultCatalog();
+        saveCatalog();
+      }
+
+      try {
+        const savedLedger = localStorage.getItem(STORAGE_LEDGER_DB);
+        if (savedLedger) {
+          const parsedLedger = JSON.parse(savedLedger);
+          if (Array.isArray(parsedLedger)) {
+            ledgerRecords = parsedLedger;
+          }
+        }
+      } catch (err) {
+        console.error("Erro ao carregar livro de movimentação:", err);
+      }
+    }
+
+    function saveCatalog() {
+      keysDatabase.sort((a, b) => a.number - b.number);
+      localStorage.setItem(STORAGE_KEYS_DB, JSON.stringify(keysDatabase));
+    }
+
+    function saveLedger() {
+      localStorage.setItem(STORAGE_LEDGER_DB, JSON.stringify(ledgerRecords));
+    }
+
+    function getActiveLoansMap() {
+      const map = new Map();
+      [...ledgerRecords].reverse().forEach(rec => {
+        if (rec.status === "OPEN" && Array.isArray(rec.keys)) {
+          rec.keys.forEach(k => {
+            if (k.type === "catalog" && k.number) {
+              map.set(k.number, rec);
+            }
+          });
+        }
+      });
+      return map;
+    }
+
+    function updateGlobalBadgesAndKPIs() {
+      const activeLoans = getActiveLoansMap();
+      const registered = keysDatabase.filter(k => k.description && k.description.trim() !== "");
+      const availableSlots = keysDatabase.filter(k => !k.description || k.description.trim() === "");
+      const inUseCount = registered.filter(k => activeLoans.has(k.number)).length;
+      const inPortariaCount = registered.length - inUseCount;
+
+      document.getElementById("statRegistered").textContent = registered.length;
+      document.getElementById("statAvailableSlots").textContent = availableSlots.length;
+      document.getElementById("statInPortaria").textContent = inPortariaCount;
+      document.getElementById("statInUse").textContent = inUseCount;
+
+      document.getElementById("headerTotalSlotsText").textContent = `Claviculário Digital • ${keysDatabase.length} Posições`;
+
+      const allPill = document.querySelector('[data-filter="ALL"]');
+      if (allPill) allPill.textContent = `Todas (${keysDatabase.length})`;
+
+      document.getElementById("tabCatalogBadge").textContent = keysDatabase.length;
+
+      const openRecordsCount = ledgerRecords.filter(r => r.status === "OPEN").length;
+      const openBadge = document.getElementById("tabLedgerOpenBadge");
+      openBadge.textContent = `${openRecordsCount} em aberto`;
+      if (openRecordsCount > 0) {
+        openBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950";
+      } else {
+        openBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300";
+      }
+    }
+
+    // =========================================================================
+    // 4. NAVEGAÇÃO ENTRE ABAS
+    // =========================================================================
+    function switchMainTab(tabName) {
+      activeMainTab = tabName;
+      const catalogTab = document.getElementById("viewCatalogTab");
+      const ledgerTab = document.getElementById("viewLedgerTab");
+      const btnCatalog = document.getElementById("tabBtnCatalog");
+      const btnLedger = document.getElementById("tabBtnLedger");
+      const exportLabel = document.getElementById("exportBtnLabel");
+
+      if (tabName === "catalog") {
+        catalogTab.classList.remove("hidden");
+        ledgerTab.classList.add("hidden");
+
+        btnCatalog.className = "tab-btn group relative inline-flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-amber-400 border-b-2 border-amber-400 transition whitespace-nowrap cursor-pointer";
+        btnLedger.className = "tab-btn group relative inline-flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition whitespace-nowrap cursor-pointer";
+        exportLabel.textContent = "Exportar Catálogo (CSV)";
+        renderCatalog();
+      } else {
+        catalogTab.classList.add("hidden");
+        ledgerTab.classList.remove("hidden");
+
+        btnLedger.className = "tab-btn group relative inline-flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-amber-400 border-b-2 border-amber-400 transition whitespace-nowrap cursor-pointer";
+        btnCatalog.className = "tab-btn group relative inline-flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition whitespace-nowrap cursor-pointer";
+        exportLabel.textContent = "Exportar Livro (CSV)";
+        renderLedgerTable();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. ABA 1: RENDERIZAÇÃO DO CATÁLOGO (LISTA E CARDS COM AÇÕES VISÍVEIS)
+    // =========================================================================
+    function getFilteredCatalogKeys() {
+      const term = normalizeText(currentSearch.trim());
+      const activeLoans = getActiveLoansMap();
+
+      return keysDatabase.filter(item => {
+        const isOccupied = item.description && item.description.trim() !== "";
+        const activeLoan = activeLoans.get(item.number);
+
+        if (currentFilter === "VAGAS" && isOccupied) return false;
+        if (currentFilter === "EM_USO" && !activeLoan) return false;
+        if (
+          currentFilter !== "ALL" &&
+          currentFilter !== "VAGAS" &&
+          currentFilter !== "EM_USO"
+        ) {
+          if (!isOccupied || item.category !== currentFilter) return false;
+        }
+
+        if (term) {
+          const numMatch = item.number.toString().includes(term) || `#${item.number}`.includes(term);
+          const descMatch = normalizeText(item.description).includes(term);
+          const catMatch = normalizeText(item.category).includes(term);
+          const personMatch = activeLoan ? normalizeText(activeLoan.personName).includes(term) : false;
+          const destMatch = activeLoan ? normalizeText(activeLoan.destination).includes(term) : false;
+          return numMatch || descMatch || catMatch || personMatch || destMatch;
+        }
+
+        return true;
+      });
+    }
+
+    function getCategoryBadgeClasses(category) {
+      switch (category) {
+        case "Pavimentos Tipo":
+          return "bg-indigo-50 text-indigo-700 border-indigo-200";
+        case "Infraestrutura":
+          return "bg-slate-100 text-slate-700 border-slate-200";
+        case "Áreas Comuns / PUC":
+          return "bg-teal-50 text-teal-700 border-teal-200";
+        case "Portaria / Administração":
+          return "bg-amber-50 text-amber-800 border-amber-200";
+        case "Vaga Disponível":
+          return "bg-sky-50 text-sky-700 border-sky-200";
+        default:
+          return "bg-purple-50 text-purple-700 border-purple-200";
+      }
+    }
+
+    function renderCatalog() {
+      updateGlobalBadgesAndKPIs();
+      const filtered = getFilteredCatalogKeys();
+      const activeLoans = getActiveLoansMap();
+      const container = document.getElementById("catalogContainer");
+      const emptyState = document.getElementById("emptyState");
+      const paginationBar = document.getElementById("catalogPaginationBar");
+      const resultsCount = document.getElementById("resultsCount");
+
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / catalogPageSize));
+      if (catalogCurrentPage > totalPages) catalogCurrentPage = totalPages;
+      if (catalogCurrentPage < 1) catalogCurrentPage = 1;
+
+      if (totalItems === 0) {
+        container.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        paginationBar.classList.add("hidden");
+        resultsCount.textContent = "Mostrando 0 de 0 chaves";
+        lucide.createIcons();
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      paginationBar.classList.remove("hidden");
+
+      const startIndex = (catalogCurrentPage - 1) * catalogPageSize;
+      const endIndex = Math.min(startIndex + catalogPageSize, totalItems);
+      const pageItems = filtered.slice(startIndex, endIndex);
+
+      resultsCount.textContent = `Mostrando ${startIndex + 1}–${endIndex} de ${totalItems} chaves`;
+
+      if (viewMode === "table") {
+        container.className = "divide-y divide-slate-100";
+        container.innerHTML = pageItems.map(item => {
+          const isOccupied = item.description && item.description.trim() !== "";
+          const isNew = item.number === recentlyAddedId;
+          const catClasses = getCategoryBadgeClasses(item.category);
+          const activeLoan = activeLoans.get(item.number);
+
+          if (!isOccupied) {
+            return `
+              <div class="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-sky-50/35 hover:bg-sky-50/80 transition ${isNew ? 'highlight-new' : ''}">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <span class="w-12 h-9 rounded-lg bg-white border border-dashed border-sky-300 text-sky-700 font-bold text-xs flex items-center justify-center shrink-0">
+                    #${String(item.number).padStart(2, '0')}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-sky-800 italic">Vaga livre no claviculário</p>
+                    <p class="text-xs text-sky-600/90">Posição disponível para cadastro ou exclusão da linha</p>
+                  </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onclick="openRegisterModal(${item.number})"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-100 hover:bg-amber-500 text-sky-900 hover:text-slate-950 text-xs font-bold transition cursor-pointer"
+                  >
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Ocupar Vaga</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="openDeleteKeyModal(${item.number})"
+                    class="inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-slate-500 hover:text-rose-600 transition cursor-pointer"
+                    title="Apagar posição"
+                  >
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
+          const isInUse = Boolean(activeLoan);
+
+          return `
+            <div class="group flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 hover:bg-slate-50 transition ${isNew ? 'highlight-new' : ''}">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <span class="w-12 h-9 rounded-lg ${isInUse ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-900 text-amber-400 border-slate-800'} border font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                  #${String(item.number).padStart(2, '0')}
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="text-sm font-bold text-slate-900 truncate">
+                      ${escapeHTML(item.description)}
+                    </p>
+                    ${item.copies > 1 ? `<span class="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[10px] font-bold">${item.copies} cópias</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                    <span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-medium ${catClasses}">
+                      ${escapeHTML(item.category)}
+                    </span>
+                    ${
+                      isInUse
+                        ? `<span class="text-xs text-amber-800 font-semibold">• Com: ${escapeHTML(activeLoan.personName)} (${escapeHTML(activeLoan.destination)}) às ${escapeHTML(activeLoan.pickupTime)}</span>`
+                        : ''
+                    }
+                    ${item.notes ? `<span class="text-xs text-slate-400 truncate max-w-xs">• ${escapeHTML(item.notes)}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Status + Botões de Ação Sempre Visíveis -->
+              <div class="flex items-center justify-between lg:justify-end gap-2 flex-wrap shrink-0">
+                ${
+                  isInUse
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold mr-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        Emprestada
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-semibold mr-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Na Portaria
+                       </span>`
+                }
+
+                <div class="flex items-center gap-1.5">
+                  ${
+                    isInUse
+                      ? `<button
+                          type="button"
+                          onclick="openReturnModal('${activeLoan.id}')"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                          title="Registrar devolução desta chave"
+                        >
+                          <i data-lucide="corner-down-left" class="w-3.5 h-3.5"></i>
+                          <span>Devolver</span>
+                        </button>`
+                      : `<button
+                          type="button"
+                          onclick="quickCheckoutKey(${item.number})"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-2xs transition cursor-pointer"
+                          title="Registrar retirada desta chave na portaria"
+                        >
+                          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                          <span>Retirar</span>
+                        </button>`
+                  }
+
+                  <button
+                    type="button"
+                    onclick="openEditModal(${item.number})"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                    title="Editar registro"
+                  >
+                    <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-600"></i>
+                    <span class="hidden sm:inline">Editar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="openDeleteKeyModal(${item.number})"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50/60 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-semibold transition cursor-pointer"
+                    title="Apagar registro"
+                  >
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Apagar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        container.className = "p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-slate-50/40";
+        container.innerHTML = pageItems.map(item => {
+          const isOccupied = item.description && item.description.trim() !== "";
+          const isNew = item.number === recentlyAddedId;
+          const catClasses = getCategoryBadgeClasses(item.category);
+          const activeLoan = activeLoans.get(item.number);
+
+          if (!isOccupied) {
+            return `
+              <div class="p-4 rounded-xl bg-sky-50/50 border border-dashed border-sky-300 flex flex-col justify-between gap-3 transition ${isNew ? 'highlight-new' : ''}">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-700 font-bold text-xs">
+                    #${String(item.number).padStart(2, '0')}
+                  </span>
+                  <span class="text-[11px] font-semibold text-sky-600">Vaga Livre</span>
+                </div>
+                <p class="text-xs text-sky-800/80 italic">Posição disponível para cadastro no claviculário.</p>
+                <div class="pt-2 border-t border-sky-200/60 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onclick="openRegisterModal(${item.number})"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer"
+                  >
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                    <span>Ocupar Vaga</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="openDeleteKeyModal(${item.number})"
+                    class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition cursor-pointer"
+                    title="Apagar posição"
+                  >
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
+          const isInUse = Boolean(activeLoan);
+
+          return `
+            <div class="p-4 rounded-xl bg-white hover:border-amber-400 border border-slate-200 shadow-2xs hover:shadow-md flex flex-col justify-between gap-3 transition ${isNew ? 'highlight-new' : ''}">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-lg ${isInUse ? 'bg-amber-100 text-amber-900' : 'bg-slate-900 text-amber-400'} font-extrabold text-xs">
+                    #${String(item.number).padStart(2, '0')}
+                  </span>
+                  ${
+                    isInUse
+                      ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">Emprestada</span>`
+                      : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Na Portaria</span>`
+                  }
+                </div>
+
+                <div>
+                  <h4 class="text-sm font-bold text-slate-900 leading-snug">
+                    ${escapeHTML(item.description)}
+                  </h4>
+                  <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded border text-[10px] font-medium ${catClasses}">
+                      ${escapeHTML(item.category)}
+                    </span>
+                    <span class="text-[11px] text-slate-400 font-medium">${item.copies}x</span>
+                  </div>
+                  ${
+                    isInUse
+                      ? `<p class="text-xs text-amber-800 font-semibold mt-1.5">Com: ${escapeHTML(activeLoan.personName)} • ${escapeHTML(activeLoan.destination)}</p>`
+                      : ''
+                  }
+                  ${
+                    item.notes
+                      ? `<p class="text-[11px] text-slate-400 mt-1 truncate">${escapeHTML(item.notes)}</p>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <!-- Ações do Card -->
+              <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                ${
+                  isInUse
+                    ? `<button
+                        type="button"
+                        onclick="openReturnModal('${activeLoan.id}')"
+                        class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer"
+                      >
+                        <i data-lucide="corner-down-left" class="w-3.5 h-3.5"></i>
+                        <span>Devolver</span>
+                      </button>`
+                    : `<button
+                        type="button"
+                        onclick="quickCheckoutKey(${item.number})"
+                        class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer"
+                      >
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        <span>Retirar</span>
+                      </button>`
+                }
+
+                <button
+                  type="button"
+                  onclick="openEditModal(${item.number})"
+                  class="inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer"
+                  title="Editar registro"
+                >
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <button
+                  type="button"
+                  onclick="openDeleteKeyModal(${item.number})"
+                  class="inline-flex items-center justify-center p-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-600 text-rose-700 hover:text-white transition cursor-pointer"
+                  title="Apagar registro"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderPaginationControls(
+        "paginationControls",
+        "paginationSummaryBottom",
+        catalogCurrentPage,
+        totalPages,
+        totalItems,
+        startIndex,
+        endIndex,
+        "goToCatalogPage"
+      );
+
+      lucide.createIcons();
+    }
+
+    function renderPaginationControls(controlsId, summaryId, currentPage, totalPages, totalItems, startIdx, endIdx, handlerFnName) {
+      const summaryEl = document.getElementById(summaryId);
+      const controlsEl = document.getElementById(controlsId);
+      if (summaryEl) {
+        summaryEl.textContent = `Página ${currentPage} de ${totalPages} • Mostrando ${startIdx + 1}–${endIdx} de ${totalItems}`;
+      }
+      if (!controlsEl) return;
+
+      const pages = buildPageNumbers(currentPage, totalPages);
+      let html = `
+        <button
+          onclick="${handlerFnName}(${currentPage - 1})"
+          ${currentPage === 1 ? "disabled" : ""}
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+        >
+          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+          <span>Anterior</span>
+        </button>
+      `;
+
+      pages.forEach(p => {
+        if (p === "...") {
+          html += `<span class="px-2 py-1 text-xs text-slate-400 font-semibold">...</span>`;
+        } else if (p === currentPage) {
+          html += `<button onclick="${handlerFnName}(${p})" class="w-8 h-8 rounded-lg text-xs font-bold bg-slate-900 text-amber-400 shadow-2xs cursor-pointer">${p}</button>`;
+        } else {
+          html += `<button onclick="${handlerFnName}(${p})" class="w-8 h-8 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer">${p}</button>`;
+        }
+      });
+
+      html += `
+        <button
+          onclick="${handlerFnName}(${currentPage + 1})"
+          ${currentPage === totalPages ? "disabled" : ""}
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+        >
+          <span>Próxima</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      `;
+
+      controlsEl.innerHTML = html;
+    }
+
+    function buildPageNumbers(current, total) {
+      if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+      if (current <= 4) return [1, 2, 3, 4, 5, "...", total];
+      if (current >= total - 3) return [1, "...", total - 4, total - 3, total - 2, total - 1, total];
+      return [1, "...", current - 1, current, current + 1, "...", total];
+    }
+
+    function goToCatalogPage(page) {
+      catalogCurrentPage = page;
+      renderCatalog();
+    }
+
+    function changePageSize(newSize) {
+      catalogPageSize = parseInt(newSize, 10) || 15;
+      catalogCurrentPage = 1;
+      renderCatalog();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      currentSearch = e.target.value;
+      catalogCurrentPage = 1;
+      const clearBtn = document.getElementById("clearSearchBtn");
+      if (currentSearch.trim().length > 0) clearBtn.classList.remove("hidden");
+      else clearBtn.classList.add("hidden");
+      renderCatalog();
+    });
+
+    function clearSearch() {
+      currentSearch = "";
+      catalogCurrentPage = 1;
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").classList.add("hidden");
+      renderCatalog();
+    }
+
+    document.querySelectorAll(".filter-pill").forEach(btn => {
+      btn.addEventListener("click", () => setFilter(btn.getAttribute("data-filter")));
+    });
+
+    function setFilter(filterName) {
+      currentFilter = filterName;
+      catalogCurrentPage = 1;
+      document.querySelectorAll(".filter-pill").forEach(btn => {
+        const isSelected = btn.getAttribute("data-filter") === filterName;
+        if (isSelected) {
+          btn.className = "filter-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shadow-sm transition whitespace-nowrap cursor-pointer";
+        } else {
+          btn.className = "filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-200/70 border border-slate-200 transition whitespace-nowrap cursor-pointer";
+        }
+      });
+      renderCatalog();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const tableBtn = document.getElementById("viewTableBtn");
+      const gridBtn = document.getElementById("viewGridBtn");
+
+      if (mode === "table") {
+        tableBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer";
+        gridBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      } else {
+        gridBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer";
+        tableBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      }
+      renderCatalog();
+    }
+
+    function quickCheckoutKey(number) {
+      switchMainTab("ledger");
+      addCatalogKeyChip(number);
+      setTimeout(() => document.getElementById("ledgerPersonName").focus(), 100);
+    }
+
+    // =========================================================================
+    // 6. MODAL 1: REGISTRAR NOVA CHAVE
+    // =========================================================================
+    function getAvailableSlots() {
+      return keysDatabase.filter(k => !k.description || k.description.trim() === "");
+    }
+
+    function getNextSequentialNumber() {
+      if (keysDatabase.length === 0) return 1;
+      return Math.max(...keysDatabase.map(k => k.number)) + 1;
+    }
+
+    function openRegisterModal(preselectedNumber = null) {
+      const modal = document.getElementById("registerModal");
+      document.getElementById("registerErrorBox").classList.add("hidden");
+
+      document.getElementById("keyDescriptionInput").value = "";
+      document.getElementById("keyCategorySelect").value = "AUTO";
+      document.getElementById("keyCopiesInput").value = 1;
+      document.getElementById("keyNotesInput").value = "";
+
+      const availableSlots = getAvailableSlots();
+      const nextNum = getNextSequentialNumber();
+
+      const slotSelect = document.getElementById("availableSlotSelect");
+      const availableHint = document.getElementById("availableCountHint");
+      const nextHint = document.getElementById("nextNumberHint");
+
+      nextHint.textContent = `Próximo número: #${nextNum}`;
+
+      if (availableSlots.length > 0) {
+        slotSelect.innerHTML = availableSlots
+          .map(s => `<option value="${s.number}">#${s.number} (Livre)</option>`)
+          .join("");
+        availableHint.textContent = `${availableSlots.length} vaga(s) livre(s)`;
+        document.querySelector('input[name="registerMode"][value="available"]').disabled = false;
+
+        if (preselectedNumber && availableSlots.some(s => s.number === preselectedNumber)) {
+          slotSelect.value = preselectedNumber;
+        }
+        toggleRegisterMode("available");
+      } else {
+        slotSelect.innerHTML = `<option value="">Nenhuma vaga livre</option>`;
+        availableHint.textContent = "Todas as vagas ocupadas";
+        document.querySelector('input[name="registerMode"][value="available"]').disabled = true;
+        toggleRegisterMode("next");
+      }
+
+      modal.classList.remove("hidden");
+      setTimeout(() => document.getElementById("keyDescriptionInput").focus(), 80);
+      lucide.createIcons();
+    }
+
+    function closeRegisterModal() {
+      document.getElementById("registerModal").classList.add("hidden");
+    }
+
+    function toggleRegisterMode(mode) {
+      const radioAvailable = document.querySelector('input[name="registerMode"][value="available"]');
+      const radioNext = document.querySelector('input[name="registerMode"][value="next"]');
+      const labelAvailable = document.getElementById("modeAvailableLabel");
+      const labelNext = document.getElementById("modeNextLabel");
+      const slotSelect = document.getElementById("availableSlotSelect");
+      const numInput = document.getElementById("keyNumberInput");
+
+      if (mode === "available") {
+        radioAvailable.checked = true;
+        labelAvailable.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 border-amber-500 bg-amber-50/60 cursor-pointer transition";
+        labelNext.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition";
+        slotSelect.classList.remove("hidden");
+        numInput.classList.add("hidden");
+        numInput.value = slotSelect.value;
+      } else {
+        radioNext.checked = true;
+        labelNext.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 border-amber-500 bg-amber-50/60 cursor-pointer transition";
+        labelAvailable.className = "flex items-start gap-2.5 p-3 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition";
+        slotSelect.classList.add("hidden");
+        numInput.classList.remove("hidden");
+        numInput.value = getNextSequentialNumber();
+      }
+    }
+
+    function syncSlotToInput() {
+      document.getElementById("keyNumberInput").value = document.getElementById("availableSlotSelect").value;
+    }
+
+    function handleRegisterSubmit(event) {
+      event.preventDefault();
+      const errorBox = document.getElementById("registerErrorBox");
+      const errorText = document.getElementById("registerErrorText");
+      errorBox.classList.add("hidden");
+
+      const mode = document.querySelector('input[name="registerMode"]:checked').value;
+      const num = parseInt(
+        mode === "available"
+          ? document.getElementById("availableSlotSelect").value
+          : document.getElementById("keyNumberInput").value,
+        10
+      );
+
+      const description = document.getElementById("keyDescriptionInput").value.trim().toUpperCase();
+      const selectedCat = document.getElementById("keyCategorySelect").value;
+      const copies = Math.max(1, parseInt(document.getElementById("keyCopiesInput").value, 10) || 1);
+      const notes = document.getElementById("keyNotesInput").value.trim();
+
+      if (!num || num < 1) {
+        errorText.textContent = "Informe um número válido para a chave.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      if (!description) {
+        errorText.textContent = "A descrição da chave é obrigatória.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      const existing = keysDatabase.find(k => k.number === num);
+      if (existing && existing.description && existing.description.trim() !== "") {
+        errorText.textContent = `O número #${num} já está ocupado por "${existing.description}".`;
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      const finalCategory = selectedCat === "AUTO" ? inferCategory(description) : selectedCat;
+
+      if (existing) {
+        existing.description = description;
+        existing.category = finalCategory;
+        existing.copies = copies;
+        existing.notes = notes;
+      } else {
+        keysDatabase.push({
+          number: num,
+          description: description,
+          category: finalCategory,
+          copies: copies,
+          notes: notes
+        });
+      }
+
+      saveCatalog();
+      recentlyAddedId = num;
+      closeRegisterModal();
+
+      if (currentFilter === "VAGAS") {
+        setFilter("ALL");
+      } else {
+        const filtered = getFilteredCatalogKeys();
+        const idx = filtered.findIndex(k => k.number === num);
+        if (idx !== -1) {
+          catalogCurrentPage = Math.floor(idx / catalogPageSize) + 1;
+        }
+        renderCatalog();
+      }
+
+      showToast(`Chave #${num} (${description}) registrada no catálogo!`);
+    }
+
+    // =========================================================================
+    // 7. MODAL 2: EDITAR REGISTRO COMPLETO
+    // =========================================================================
+    function openEditModal(number) {
+      const item = keysDatabase.find(k => k.number === number);
+      if (!item) return;
+
+      activeEditOriginalNumber = number;
+      const activeLoans = getActiveLoansMap();
+      const activeLoan = activeLoans.get(number);
+
+      document.getElementById("editErrorBox").classList.add("hidden");
+      document.getElementById("editKeyBadge").textContent = `#${String(item.number).padStart(2, '0')}`;
+      document.getElementById("editNumberInput").value = item.number;
+      document.getElementById("editDescriptionInput").value = item.description;
+      document.getElementById("editCategorySelect").value = item.category === "Vaga Disponível" ? "Outros" : item.category;
+      document.getElementById("editCopiesInput").value = item.copies || 1;
+      document.getElementById("editNotesInput").value = item.notes || "";
+
+      const statusSelect = document.getElementById("editStatusSelect");
+      if (activeLoan) {
+        statusSelect.value = "EMPRESTADA";
+        document.getElementById("editHolderInput").value = activeLoan.personName || "";
+        document.getElementById("editDestinationInput").value = activeLoan.destination || "";
+        toggleEditLoanFields("EMPRESTADA");
+      } else {
+        statusSelect.value = "PORTARIA";
+        document.getElementById("editHolderInput").value = "";
+        document.getElementById("editDestinationInput").value = "";
+        toggleEditLoanFields("PORTARIA");
+      }
+
+      document.getElementById("editModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+      activeEditOriginalNumber = null;
+    }
+
+    function toggleEditLoanFields(statusVal) {
+      const box = document.getElementById("editLoanFieldsBox");
+      if (statusVal === "EMPRESTADA") {
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    function saveEditChanges(event) {
+      event.preventDefault();
+      if (activeEditOriginalNumber === null) return;
+
+      const errorBox = document.getElementById("editErrorBox");
+      const errorText = document.getElementById("editErrorText");
+      errorBox.classList.add("hidden");
+
+      const item = keysDatabase.find(k => k.number === activeEditOriginalNumber);
+      if (!item) return;
+
+      const newNum = parseInt(document.getElementById("editNumberInput").value, 10);
+      const newDesc = document.getElementById("editDescriptionInput").value.trim().toUpperCase();
+      const newCat = document.getElementById("editCategorySelect").value;
+      const newCopies = Math.max(1, parseInt(document.getElementById("editCopiesInput").value, 10) || 1);
+      const newNotes = document.getElementById("editNotesInput").value.trim();
+      const newStatus = document.getElementById("editStatusSelect").value;
+
+      if (!newNum || newNum < 1) {
+        errorText.textContent = "Informe um número de posição válido.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      if (!newDesc) {
+        errorText.textContent = "A descrição da chave não pode ficar em branco.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      // Validação de duplicidade caso o número tenha mudado
+      if (newNum !== activeEditOriginalNumber) {
+        const conflict = keysDatabase.find(k => k.number === newNum);
+        if (conflict) {
+          if (conflict.description && conflict.description.trim() !== "") {
+            errorText.textContent = `O número #${newNum} já está em uso por "${conflict.description}".`;
+            errorBox.classList.remove("hidden");
+            return;
+          } else {
+            // Se o destino era uma vaga livre, remove a vaga vazia para mover a chave para esse número
+            keysDatabase = keysDatabase.filter(k => k.number !== newNum);
+          }
+        }
+      }
+
+      // Validação dos campos de empréstimo se status = EMPRESTADA
+      const holder = document.getElementById("editHolderInput").value.trim();
+      const dest = document.getElementById("editDestinationInput").value.trim();
+      if (newStatus === "EMPRESTADA" && (!holder || !dest)) {
+        errorText.textContent = "Informe o nome da pessoa e o destino/AP para marcar a chave como Emprestada.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      const oldNum = item.number;
+      item.number = newNum;
+      item.description = newDesc;
+      item.category = newCat;
+      item.copies = newCopies;
+      item.notes = newNotes;
+
+      // Sincroniza com o Livro de Movimentação
+      const activeLoans = getActiveLoansMap();
+      const currentLoan = activeLoans.get(oldNum);
+
+      if (newStatus === "PORTARIA" && currentLoan) {
+        // Fecha o empréstimo ativo no livro
+        currentLoan.returnBy = "Portaria (Edição)";
+        currentLoan.returnTime = getFormattedTimeHHMM();
+        currentLoan.status = "RETURNED";
+      } else if (newStatus === "EMPRESTADA") {
+        if (currentLoan) {
+          currentLoan.personName = holder;
+          currentLoan.destination = dest;
+          currentLoan.keys.forEach(k => {
+            if (k.type === "catalog" && k.number === oldNum) {
+              k.number = newNum;
+              k.label = `#${String(newNum).padStart(2, '0')} ${newDesc}`;
+            }
+          });
+        } else {
+          const now = new Date();
+          ledgerRecords.unshift({
+            id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            personName: holder,
+            destination: dest,
+            date: getFormattedDateBR(now),
+            pickupBy: "Portaria",
+            pickupTime: getFormattedTimeHHMM(now),
+            returnBy: "",
+            returnTime: "",
+            keys: [{
+              type: "catalog",
+              number: newNum,
+              label: `#${String(newNum).padStart(2, '0')} ${newDesc}`
+            }],
+            status: "OPEN",
+            createdAt: now.toISOString()
+          });
+        }
+      } else if (currentLoan && newNum !== oldNum) {
+        currentLoan.keys.forEach(k => {
+          if (k.type === "catalog" && k.number === oldNum) {
+            k.number = newNum;
+            k.label = `#${String(newNum).padStart(2, '0')} ${newDesc}`;
+          }
+        });
+      }
+
+      saveCatalog();
+      saveLedger();
+      recentlyAddedId = newNum;
+      closeEditModal();
+      renderCatalog();
+      renderLedgerTable();
+      showToast(`Registro #${newNum} atualizado com sucesso!`);
+    }
+
+    // =========================================================================
+    // 8. MODAL 3: APAGAR REGISTRO (LIBERAR POSIÇÃO OU EXCLUIR LINHA)
+    // =========================================================================
+    function openDeleteKeyModal(number) {
+      const item = keysDatabase.find(k => k.number === number);
+      if (!item) return;
+
+      activeDeleteKeyNumber = number;
+      document.getElementById("deleteKeySubtitle").textContent = `Posição #${String(item.number).padStart(2, '0')}`;
+      document.getElementById("deleteKeyBadge").textContent = `#${String(item.number).padStart(2, '0')}`;
+      document.getElementById("deleteKeyDesc").textContent = item.description ? item.description : "VAGA LIVRE NO CLAVICULÁRIO";
+
+      document.getElementById("deleteKeyModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeDeleteKeyModal() {
+      document.getElementById("deleteKeyModal").classList.add("hidden");
+      activeDeleteKeyNumber = null;
+    }
+
+    function executeDeleteKey(mode) {
+      if (activeDeleteKeyNumber === null) return;
+      const num = activeDeleteKeyNumber;
+      const item = keysDatabase.find(k => k.number === num);
+      if (!item) return;
+
+      // Encerra qualquer empréstimo aberto vinculado a este número para não deixar pendência órfã
+      ledgerRecords.forEach(rec => {
+        if (rec.status === "OPEN" && rec.keys.some(k => k.type === "catalog" && k.number === num)) {
+          rec.returnBy = "Sistema (Registro Apagado)";
+          rec.returnTime = getFormattedTimeHHMM();
+          rec.status = "RETURNED";
+        }
+      });
+
+      if (mode === "RELEASE") {
+        item.description = "";
+        item.category = "Vaga Disponível";
+        item.copies = 1;
+        item.notes = "";
+        saveCatalog();
+        saveLedger();
+        closeDeleteKeyModal();
+        renderCatalog();
+        renderLedgerTable();
+        showToast(`Posição #${num} liberada! O gancho agora está disponível como Vaga Livre.`);
+      } else {
+        keysDatabase = keysDatabase.filter(k => k.number !== num);
+        saveCatalog();
+        saveLedger();
+        closeDeleteKeyModal();
+        renderCatalog();
+        renderLedgerTable();
+        showToast(`Linha #${num} excluída completamente do catálogo.`);
+      }
+    }
+
+    // =========================================================================
+    // 9. ABA 2: LIVRO DE MOVIMENTAÇÃO (RETIRADA, DEVOLUÇÃO E EXCLUSÃO)
+    // =========================================================================
+    function setQuickDestination(dest) {
+      const input = document.getElementById("ledgerDestination");
+      input.value = dest;
+      input.focus();
+    }
+
+    function handlePickupNameInput(val) {
+      const timeInput = document.getElementById("ledgerPickupTime");
+      if (val.trim().length > 0 && !pickupTimeAutoSet) {
+        timeInput.value = getFormattedTimeHHMM();
+        pickupTimeAutoSet = true;
+      } else if (val.trim().length === 0) {
+        timeInput.value = "";
+        pickupTimeAutoSet = false;
+      }
+    }
+
+    function openKeyDropdown() {
+      const dropdown = document.getElementById("keyMultiDropdown");
+      filterKeyDropdown(document.getElementById("keyMultiSearchInput").value);
+      dropdown.classList.remove("hidden");
+    }
+
+    function closeKeyDropdown() {
+      document.getElementById("keyMultiDropdown").classList.add("hidden");
+    }
+
+    function filterKeyDropdown(query) {
+      const dropdown = document.getElementById("keyMultiDropdown");
+      const term = normalizeText(query.trim());
+      const activeLoans = getActiveLoansMap();
+
+      const occupiedKeys = keysDatabase.filter(k => k.description && k.description.trim() !== "");
+      const matches = occupiedKeys.filter(k => {
+        if (!term) return true;
+        return (
+          k.number.toString().includes(term) ||
+          `#${k.number}`.includes(term) ||
+          normalizeText(k.description).includes(term)
+        );
+      }).slice(0, 30);
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `
+          <div class="p-3 text-xs text-slate-500 text-center">
+            Nenhuma chave cadastrada encontrada. Use o botão <strong>+ Avulsa</strong> ao lado se desejar.
+          </div>
+        `;
+        dropdown.classList.remove("hidden");
+        return;
+      }
+
+      dropdown.innerHTML = matches.map(k => {
+        const alreadySelected = selectedLedgerKeys.some(s => s.type === "catalog" && s.number === k.number);
+        const loan = activeLoans.get(k.number);
+
+        return `
+          <button
+            type="button"
+            onclick="addCatalogKeyChip(${k.number})"
+            ${alreadySelected ? "disabled" : ""}
+            class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-amber-50 transition disabled:opacity-50 disabled:bg-slate-50 cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-400 font-bold text-xs shrink-0">
+                #${String(k.number).padStart(2, '0')}
+              </span>
+              <span class="text-xs font-bold text-slate-800 truncate">${escapeHTML(k.description)}</span>
+            </div>
+            <div class="shrink-0">
+              ${
+                alreadySelected
+                  ? `<span class="text-[11px] font-bold text-emerald-600">Selecionada ✓</span>`
+                  : loan
+                    ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Em uso (${escapeHTML(loan.personName)})</span>`
+                    : `<span class="text-[11px] font-semibold text-amber-700">+ Adicionar</span>`
+              }
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      dropdown.classList.remove("hidden");
+    }
+
+    function addCatalogKeyChip(number) {
+      const item = keysDatabase.find(k => k.number === number);
+      if (!item || !item.description) return;
+
+      if (!selectedLedgerKeys.some(s => s.type === "catalog" && s.number === number)) {
+        selectedLedgerKeys.push({
+          type: "catalog",
+          number: item.number,
+          label: `#${String(item.number).padStart(2, '0')} ${item.description}`
+        });
+      }
+
+      const searchInput = document.getElementById("keyMultiSearchInput");
+      searchInput.value = "";
+      closeKeyDropdown();
+      renderSelectedKeyChips();
+    }
+
+    function addCustomKeyChip() {
+      const input = document.getElementById("customKeyInput");
+      const val = input.value.trim();
+      if (!val) return;
+
+      selectedLedgerKeys.push({
+        type: "custom",
+        label: val
+      });
+      input.value = "";
+      renderSelectedKeyChips();
+    }
+
+    function removeKeyChip(index) {
+      selectedLedgerKeys.splice(index, 1);
+      renderSelectedKeyChips();
+    }
+
+    function renderSelectedKeyChips() {
+      const container = document.getElementById("selectedKeysChips");
+      const counter = document.getElementById("selectedKeysCounter");
+
+      if (selectedLedgerKeys.length === 0) {
+        container.innerHTML = "";
+        counter.textContent = "Nenhuma chave selecionada";
+        return;
+      }
+
+      counter.textContent = `${selectedLedgerKeys.length} chave(s) selecionada(s)`;
+      container.innerHTML = selectedLedgerKeys.map((chip, idx) => {
+        const isCatalog = chip.type === "catalog";
+        return `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold ${
+            isCatalog
+              ? "bg-slate-900 text-amber-300 border border-slate-700"
+              : "bg-indigo-100 text-indigo-900 border border-indigo-200"
+          } shadow-2xs">
+            <span>${escapeHTML(chip.label)}</span>
+            <button type="button" onclick="removeKeyChip(${idx})" class="hover:text-rose-400 transition cursor-pointer" title="Remover chave">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </span>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    document.addEventListener("click", (e) => {
+      const input = document.getElementById("keyMultiSearchInput");
+      const dropdown = document.getElementById("keyMultiDropdown");
+      if (input && dropdown && !input.contains(e.target) && !dropdown.contains(e.target)) {
+        closeKeyDropdown();
+      }
+    });
+
+    function handleLedgerCreate(event) {
+      event.preventDefault();
+      const errorEl = document.getElementById("ledgerFormError");
+      const errorText = document.getElementById("ledgerFormErrorText");
+      errorEl.classList.add("hidden");
+
+      const personName = document.getElementById("ledgerPersonName").value.trim();
+      const destination = document.getElementById("ledgerDestination").value.trim();
+      const pickupBy = document.getElementById("ledgerPickupBy").value.trim();
+      let pickupTime = document.getElementById("ledgerPickupTime").value.trim();
+
+      if (!personName || !destination || !pickupBy) {
+        errorText.textContent = "Preencha Nome, Destino/AP e o Porteiro/Responsável.";
+        errorEl.classList.remove("hidden");
+        return;
+      }
+
+      if (selectedLedgerKeys.length === 0) {
+        errorText.textContent = "Selecione pelo menos uma chave do catálogo ou adicione uma chave avulsa.";
+        errorEl.classList.remove("hidden");
+        return;
+      }
+
+      if (!pickupTime) {
+        pickupTime = getFormattedTimeHHMM();
+      }
+
+      const now = new Date();
+      const newRecord = {
+        id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        personName: personName,
+        destination: destination,
+        date: getFormattedDateBR(now),
+        pickupBy: pickupBy,
+        pickupTime: pickupTime,
+        returnBy: "",
+        returnTime: "",
+        keys: [...selectedLedgerKeys],
+        status: "OPEN",
+        createdAt: now.toISOString()
+      };
+
+      ledgerRecords.unshift(newRecord);
+      saveLedger();
+
+      document.getElementById("ledgerPersonName").value = "";
+      document.getElementById("ledgerDestination").value = "";
+      document.getElementById("ledgerPickupBy").value = "";
+      document.getElementById("ledgerPickupTime").value = "";
+      document.getElementById("customKeyInput").value = "";
+      pickupTimeAutoSet = false;
+      selectedLedgerKeys = [];
+      renderSelectedKeyChips();
+
+      ledgerCurrentPage = 1;
+      updateGlobalBadgesAndKPIs();
+      renderLedgerTable();
+
+      showToast(`Retirada registrada para ${personName} (${destination}) às ${pickupTime}!`);
+    }
+
+    function openReturnModal(recordId) {
+      const rec = ledgerRecords.find(r => r.id === recordId);
+      if (!rec) return;
+
+      activeReturnRecordId = recordId;
+      returnTimeAutoSet = false;
+
+      const keysListHtml = rec.keys
+        .map(k => `<span class="inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-bold text-[11px] mr-1 mb-1">${escapeHTML(k.label)}</span>`)
+        .join("");
+
+      document.getElementById("returnSummaryCard").innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-slate-500">Retirado por:</span>
+          <span class="font-bold text-slate-900">${escapeHTML(rec.personName)} (${escapeHTML(rec.destination)})</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Data / Retirada:</span>
+          <span class="font-semibold text-slate-800">${escapeHTML(rec.date)} às ${escapeHTML(rec.pickupTime)} (Porteiro: ${escapeHTML(rec.pickupBy)})</span>
+        </div>
+        <div class="pt-1">
+          <span class="block text-slate-500 mb-1">Chaves a devolver:</span>
+          <div>${keysListHtml}</div>
+        </div>
+      `;
+
+      document.getElementById("returnByInput").value = "";
+      document.getElementById("returnTimeInput").value = getFormattedTimeHHMM();
+
+      document.getElementById("returnModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("returnByInput").focus(), 80);
+      lucide.createIcons();
+    }
+
+    function closeReturnModal() {
+      document.getElementById("returnModal").classList.add("hidden");
+      activeReturnRecordId = null;
+    }
+
+    function handleReturnNameInput(val) {
+      const timeInput = document.getElementById("returnTimeInput");
+      if (val.trim().length > 0 && !returnTimeAutoSet) {
+        timeInput.value = getFormattedTimeHHMM();
+        returnTimeAutoSet = true;
+      }
+    }
+
+    function handleReturnSubmit(event) {
+      event.preventDefault();
+      if (!activeReturnRecordId) return;
+
+      const rec = ledgerRecords.find(r => r.id === activeReturnRecordId);
+      if (!rec) return;
+
+      const returnBy = document.getElementById("returnByInput").value.trim();
+      const returnTime = document.getElementById("returnTimeInput").value.trim() || getFormattedTimeHHMM();
+
+      if (!returnBy) return;
+
+      rec.returnBy = returnBy;
+      rec.returnTime = returnTime;
+      rec.status = "RETURNED";
+
+      saveLedger();
+      closeReturnModal();
+      updateGlobalBadgesAndKPIs();
+      if (activeMainTab === "catalog") renderCatalog();
+      else renderLedgerTable();
+
+      showToast(`Devolução registrada às ${returnTime}! Chaves disponíveis na portaria.`);
+    }
+
+    // Exclusão de lançamento do Livro de Movimentação
+    function openDeleteLedgerModal(recordId) {
+      const rec = ledgerRecords.find(r => r.id === recordId);
+      if (!rec) return;
+
+      activeDeleteLedgerId = recordId;
+      document.getElementById("deleteLedgerText").textContent =
+        `Deseja apagar o registro de "${rec.personName}" (${rec.destination}) do dia ${rec.date}? ${
+          rec.status === "OPEN" ? "As chaves vinculadas voltarão automaticamente ao status Na Portaria." : ""
+        }`;
+      document.getElementById("deleteLedgerModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeDeleteLedgerModal() {
+      document.getElementById("deleteLedgerModal").classList.add("hidden");
+      activeDeleteLedgerId = null;
+    }
+
+    function confirmDeleteLedgerRecord() {
+      if (!activeDeleteLedgerId) return;
+      ledgerRecords = ledgerRecords.filter(r => r.id !== activeDeleteLedgerId);
+      saveLedger();
+      closeDeleteLedgerModal();
+      updateGlobalBadgesAndKPIs();
+      renderLedgerTable();
+      showToast("Lançamento apagado do Livro de Movimentação.");
+    }
+
+    function setLedgerFilter(filter) {
+      ledgerFilter = filter;
+      ledgerCurrentPage = 1;
+      document.querySelectorAll(".ledger-filter-btn").forEach(btn => {
+        const isSelected = btn.getAttribute("data-ledger-filter") === filter;
+        if (isSelected) {
+          btn.className = "ledger-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shadow-2xs transition cursor-pointer";
+        } else {
+          btn.className = "ledger-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition cursor-pointer";
+        }
+      });
+      renderLedgerTable();
+    }
+
+    function handleLedgerSearch(val) {
+      ledgerSearch = val;
+      ledgerCurrentPage = 1;
+      renderLedgerTable();
+    }
+
+    function changeLedgerPageSize(size) {
+      ledgerPageSize = parseInt(size, 10) || 10;
+      ledgerCurrentPage = 1;
+      renderLedgerTable();
+    }
+
+    function goToLedgerPage(page) {
+      ledgerCurrentPage = page;
+      renderLedgerTable();
+    }
+
+    function getFilteredLedgerRecords() {
+      const term = normalizeText(ledgerSearch.trim());
+      return ledgerRecords.filter(rec => {
+        if (ledgerFilter === "OPEN" && rec.status !== "OPEN") return false;
+        if (ledgerFilter === "RETURNED" && rec.status !== "RETURNED") return false;
+
+        if (term) {
+          const personMatch = normalizeText(rec.personName).includes(term);
+          const destMatch = normalizeText(rec.destination).includes(term);
+          const dateMatch = normalizeText(rec.date).includes(term);
+          const pickupMatch = normalizeText(rec.pickupBy).includes(term);
+          const returnMatch = normalizeText(rec.returnBy).includes(term);
+          const keysMatch = rec.keys.some(k => normalizeText(k.label).includes(term));
+          return personMatch || destMatch || dateMatch || pickupMatch || returnMatch || keysMatch;
+        }
+        return true;
+      });
+    }
+
+    function renderLedgerTable() {
+      updateGlobalBadgesAndKPIs();
+      const filtered = getFilteredLedgerRecords();
+      const tbody = document.getElementById("ledgerTableBody");
+      const emptyState = document.getElementById("ledgerEmptyState");
+      const paginationBar = document.getElementById("ledgerPaginationBar");
+
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / ledgerPageSize));
+      if (ledgerCurrentPage > totalPages) ledgerCurrentPage = totalPages;
+      if (ledgerCurrentPage < 1) ledgerCurrentPage = 1;
+
+      if (totalItems === 0) {
+        tbody.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        paginationBar.classList.add("hidden");
+        lucide.createIcons();
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      paginationBar.classList.remove("hidden");
+
+      const startIndex = (ledgerCurrentPage - 1) * ledgerPageSize;
+      const endIndex = Math.min(startIndex + ledgerPageSize, totalItems);
+      const pageItems = filtered.slice(startIndex, endIndex);
+
+      tbody.innerHTML = pageItems.map(rec => {
+        const isOpen = rec.status === "OPEN";
+        const keysBadges = rec.keys.map(k => {
+          const isCat = k.type === "catalog";
+          return `
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold mr-1 mb-1 ${
+              isCat
+                ? "bg-slate-900 text-amber-300"
+                : "bg-indigo-50 text-indigo-800 border border-indigo-200"
+            }">
+              ${escapeHTML(k.label)}
+            </span>
+          `;
+        }).join("");
+
+        return `
+          <tr class="${isOpen ? 'bg-amber-50/35 hover:bg-amber-50/70' : 'hover:bg-slate-50'} transition">
+            <td class="py-3.5 px-4 align-top">
+              <p class="font-bold text-slate-900 text-sm">${escapeHTML(rec.personName)}</p>
+              <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                isOpen
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-emerald-100 text-emerald-800"
+              }">
+                <span class="w-1.5 h-1.5 rounded-full ${isOpen ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}"></span>
+                ${isOpen ? "Em Aberto" : "Devolvida"}
+              </span>
+            </td>
+
+            <td class="py-3.5 px-4 align-top">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800">
+                ${escapeHTML(rec.destination)}
+              </span>
+            </td>
+
+            <td class="py-3.5 px-4 align-top text-xs font-semibold text-slate-700 whitespace-nowrap">
+              ${escapeHTML(rec.date)}
+            </td>
+
+            <td class="py-3.5 px-4 align-top">
+              <p class="text-xs font-bold text-slate-900">${escapeHTML(rec.pickupTime)}</p>
+              <p class="text-[11px] text-slate-500">Por: ${escapeHTML(rec.pickupBy)}</p>
+            </td>
+
+            <td class="py-3.5 px-4 align-top">
+              ${
+                isOpen
+                  ? `<span class="text-xs italic text-amber-700 font-medium">Aguardando retorno...</span>`
+                  : `<p class="text-xs font-bold text-emerald-700">${escapeHTML(rec.returnTime)}</p>
+                     <p class="text-[11px] text-slate-500">Por: ${escapeHTML(rec.returnBy)}</p>`
+              }
+            </td>
+
+            <td class="py-3.5 px-4 align-top max-w-xs">
+              <div class="flex flex-wrap">${keysBadges}</div>
+            </td>
+
+            <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                ${
+                  isOpen
+                    ? `<button
+                        type="button"
+                        onclick="openReturnModal('${rec.id}')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+                      >
+                        <i data-lucide="corner-down-left" class="w-3.5 h-3.5"></i>
+                        <span>Devolver</span>
+                      </button>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-emerald-700">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Concluído</span>
+                      </span>`
+                }
+                <button
+                  type="button"
+                  onclick="openDeleteLedgerModal('${rec.id}')"
+                  class="inline-flex items-center justify-center p-1.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-600 text-rose-700 hover:text-white transition cursor-pointer"
+                  title="Apagar lançamento"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      renderPaginationControls(
+        "ledgerPaginationControls",
+        "ledgerPaginationSummary",
+        ledgerCurrentPage,
+        totalPages,
+        totalItems,
+        startIndex,
+        endIndex,
+        "goToLedgerPage"
+      );
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10. EXPORTAÇÃO CSV (EXCEL) E RESTAURAÇÃO DO CATÁLOGO
+    // =========================================================================
+    function exportCurrentTabCSV() {
+      if (activeMainTab === "catalog") {
+        const activeLoans = getActiveLoansMap();
+        const headers = ["Número", "Descrição", "Categoria", "Cópias", "Status", "Com Quem / Destino", "Observações"];
+        const rows = keysDatabase.map(k => {
+          const loan = activeLoans.get(k.number);
+          const statusStr = loan ? "Emprestada" : (k.description ? "Na Portaria" : "Vaga Livre");
+          const holderStr = loan ? `${loan.personName} (${loan.destination}) - ${loan.pickupTime}` : "";
+          return [
+            k.number,
+            `"${(k.description || "").replace(/"/g, '""')}"`,
+            `"${(k.category || "").replace(/"/g, '""')}"`,
+            k.copies || 1,
+            statusStr,
+            `"${holderStr.replace(/"/g, '""')}"`,
+            `"${(k.notes || "").replace(/"/g, '""')}"`
+          ];
+        });
+
+        downloadCSVFile(headers, rows, "CATALOGO_CHAVES_ESSENCE_HOUSE_CLASS.csv");
+        showToast("Catálogo de chaves exportado para CSV (Excel)!");
+      } else {
+        const headers = ["Nome", "AP / Destino", "Data", "Horário Retirada", "Porteiro Retirada", "Horário Retorno", "Porteiro Retorno", "Chaves", "Status"];
+        const rows = ledgerRecords.map(r => [
+          `"${(r.personName || "").replace(/"/g, '""')}"`,
+          `"${(r.destination || "").replace(/"/g, '""')}"`,
+          r.date,
+          r.pickupTime,
+          `"${(r.pickupBy || "").replace(/"/g, '""')}"`,
+          r.returnTime || "",
+          `"${(r.returnBy || "").replace(/"/g, '""')}"`,
+          `"${r.keys.map(k => k.label).join(" | ").replace(/"/g, '""')}"`,
+          r.status === "OPEN" ? "Em Aberto" : "Devolvida"
+        ]);
+
+        downloadCSVFile(headers, rows, "LIVRO_MOVIMENTACAO_ESSENCE_HOUSE_CLASS.csv");
+        showToast("Livro de Movimentação exportado para CSV (Excel)!");
+      }
+    }
+
+    function downloadCSVFile(headers, rows, filename) {
+      const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(r => r.join(";"))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function openResetConfirmModal() {
+      document.getElementById("resetModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeResetConfirmModal() {
+      document.getElementById("resetModal").classList.add("hidden");
+    }
+
+    function confirmResetDatabase() {
+      keysDatabase = buildDefaultCatalog();
+      saveCatalog();
+      recentlyAddedId = null;
+      catalogCurrentPage = 1;
+      closeResetConfirmModal();
+      setFilter("ALL");
+      clearSearch();
+      showToast("Catálogo restaurado para as 160 posições originais.");
+    }
+
+    // =========================================================================
+    // 11. TOAST E INICIALIZAÇÃO
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMessage").textContent = message;
+
+      toast.classList.remove("translate-y-20", "opacity-0");
+      toast.classList.add("translate-y-0", "opacity-100");
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("translate-y-0", "opacity-100");
+        toast.classList.add("translate-y-20", "opacity-0");
+      }, 3400);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeRegisterModal();
+        closeEditModal();
+        closeDeleteKeyModal();
+        closeReturnModal();
+        closeDeleteLedgerModal();
+        closeResetConfirmModal();
+        closeKeyDropdown();
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadDatabases();
+      updateLiveClock();
+      setInterval(updateLiveClock, 15000);
+      renderCatalog();
+      renderLedgerTable();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

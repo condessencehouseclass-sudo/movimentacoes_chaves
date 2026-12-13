@@ -12,6 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Ícones Lucide -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -83,12 +85,23 @@
             <i data-lucide="key-round" class="w-6 h-6"></i>
           </div>
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Portaria & Administração</span>
               <span class="hidden sm:inline-block text-slate-600">•</span>
               <span id="liveClockBadge" class="hidden sm:inline-block text-xs font-medium text-slate-300">--/--/---- • --:--</span>
+              <!-- Badge de Status da Conexão Supabase -->
+              <button
+                type="button"
+                id="supabaseStatusBadge"
+                onclick="syncWithSupabase(true)"
+                title="Clique para sincronizar manualmente com o Supabase"
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition cursor-pointer"
+              >
+                <span id="supabaseStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="supabaseStatusText">Conectando Supabase...</span>
+              </button>
             </div>
-            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white mt-0.5">
               Controle de Chaves — Condomínio Essence House Class
             </h1>
           </div>
@@ -142,7 +155,7 @@
     <!-- =================================================================== -->
     <section id="viewCatalogTab" class="space-y-6 animate-fade-in">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
-        
+
         <!-- Topo do Card -->
         <div class="p-5 sm:p-7 bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 text-white border-b border-slate-800">
           <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
@@ -336,7 +349,7 @@
     <!-- ABA 2: LIVRO DE MOVIMENTAÇÃO (RETIRADA E DEVOLUÇÃO)                 -->
     <!-- =================================================================== -->
     <section id="viewLedgerTab" class="hidden space-y-6 animate-fade-in">
-      
+
       <!-- Formulário de Novo Registro de Retirada -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
         <div class="px-5 sm:px-7 py-4 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800">
@@ -357,7 +370,7 @@
 
         <form id="ledgerForm" onsubmit="handleLedgerCreate(event)" class="p-5 sm:p-7 space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-            
+
             <!-- 1. Nome -->
             <div class="md:col-span-4">
               <label for="ledgerPersonName" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
@@ -606,7 +619,7 @@
   <!-- Rodapé -->
   <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
     <p>Condomínio Essence House Class • Sistema Digital de Controle de Chaves e Portaria</p>
-    <p>Dados salvos automaticamente no navegador.</p>
+    <p>Sincronizado com Supabase e cache local (localStorage).</p>
   </footer>
 
   <!-- ===================================================================== -->
@@ -1083,6 +1096,57 @@
 
   <script>
     // =========================================================================
+    // 0. CONFIGURAÇÃO SUPABASE E CACHE LOCAL (LOCALSTORAGE)
+    // =========================================================================
+    const SUPABASE_URL = "https://ehgzjfwleqqytwloarkd.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_KbXcMU-vMRNQja9q7GAh2g_JXqVqLz7";
+    const TABLE_CHAVES = "chaves";
+    const TABLE_MOVIMENTACOES = "movimentacoes_chaves";
+
+    const STORAGE_KEYS_DB = "essence_house_class_keys_v3";
+    const STORAGE_LEDGER_DB = "essence_house_class_ledger_v3";
+
+    let supabaseClient = null;
+    let isSupabaseConnected = false;
+    let isSyncing = false;
+
+    function initSupabaseClient() {
+      try {
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false }
+          });
+        }
+      } catch (err) {
+        console.error("Falha ao inicializar cliente Supabase:", err);
+        supabaseClient = null;
+      }
+    }
+
+    function setConnectionBadge(state, customLabel = null) {
+      const dot = document.getElementById("supabaseStatusDot");
+      const text = document.getElementById("supabaseStatusText");
+      const badge = document.getElementById("supabaseStatusBadge");
+      if (!dot || !text || !badge) return;
+
+      if (state === "connected") {
+        isSupabaseConnected = true;
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        text.textContent = customLabel || "Supabase Online";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-700/70 hover:border-emerald-500 transition cursor-pointer";
+      } else if (state === "syncing") {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+        text.textContent = customLabel || "Sincronizando...";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-950/70 text-amber-300 border border-amber-700/60 hover:border-amber-500 transition cursor-pointer";
+      } else {
+        isSupabaseConnected = false;
+        dot.className = "w-2 h-2 rounded-full bg-rose-400";
+        text.textContent = customLabel || "Modo Offline (Cache Local)";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-950/70 text-rose-300 border border-rose-800/70 hover:border-rose-600 transition cursor-pointer";
+      }
+    }
+
+    // =========================================================================
     // 1. BANCO DE DADOS EXATO DAS 160 POSIÇÕES INICIAIS
     // =========================================================================
     const INITIAL_KEYS_MAP = {
@@ -1237,9 +1301,6 @@
       149: "MOTOR DO PORTÃO PRINCIPAL"
     };
 
-    const STORAGE_KEYS_DB = "essence_house_class_keys_v3";
-    const STORAGE_LEDGER_DB = "essence_house_class_ledger_v3";
-
     // Estado Global
     let keysDatabase = [];
     let ledgerRecords = [];
@@ -1314,7 +1375,7 @@
     }
 
     // =========================================================================
-    // 3. PERSISTÊNCIA E SINCRONIZAÇÃO ENTRE CATÁLOGO E LIVRO
+    // 3. PERSISTÊNCIA HÍBRIDA (SUPABASE + LOCALSTORAGE FALLBACK)
     // =========================================================================
     function inferCategory(description) {
       if (!description) return "Vaga Disponível";
@@ -1358,7 +1419,175 @@
       return list;
     }
 
-    function loadDatabases() {
+    function saveCatalogCache() {
+      keysDatabase.sort((a, b) => a.number - b.number);
+      try {
+        localStorage.setItem(STORAGE_KEYS_DB, JSON.stringify(keysDatabase));
+      } catch (err) {
+        console.error("Erro ao salvar cache do catálogo no localStorage:", err);
+      }
+    }
+
+    function saveLedgerCache() {
+      try {
+        localStorage.setItem(STORAGE_LEDGER_DB, JSON.stringify(ledgerRecords));
+      } catch (err) {
+        console.error("Erro ao salvar cache do livro no localStorage:", err);
+      }
+    }
+
+    // Mapeadores entre formato da UI e colunas do Supabase
+    function mapKeyFromSupabase(row) {
+      const num = parseInt(row.number ?? row.numero ?? row.id, 10);
+      const desc = (row.description ?? row.descricao ?? "").toString();
+      const cat = (row.category ?? row.categoria) || (desc ? inferCategory(desc) : "Vaga Disponível");
+      return {
+        number: num,
+        description: desc,
+        category: cat,
+        copies: Math.max(1, parseInt(row.copies ?? row.copias ?? 1, 10) || 1),
+        notes: (row.notes ?? row.observacoes ?? "").toString()
+      };
+    }
+
+    function mapKeyToSupabase(item) {
+      return {
+        number: item.number,
+        description: item.description || "",
+        category: item.category || (item.description ? inferCategory(item.description) : "Vaga Disponível"),
+        copies: item.copies || 1,
+        notes: item.notes || ""
+      };
+    }
+
+    function mapLedgerFromSupabase(row) {
+      let parsedKeys = [];
+      if (Array.isArray(row.keys)) {
+        parsedKeys = row.keys;
+      } else if (Array.isArray(row.chaves)) {
+        parsedKeys = row.chaves;
+      } else if (typeof row.keys === "string") {
+        try { parsedKeys = JSON.parse(row.keys); } catch (_) { parsedKeys = []; }
+      } else if (typeof row.chaves === "string") {
+        try { parsedKeys = JSON.parse(row.chaves); } catch (_) { parsedKeys = []; }
+      }
+
+      return {
+        id: row.id ? String(row.id) : ("rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+        personName: (row.person_name ?? row.personName ?? row.nome ?? "").toString(),
+        destination: (row.destination ?? row.destino ?? "").toString(),
+        date: (row.date ?? row.data ?? getFormattedDateBR()).toString(),
+        pickupBy: (row.pickup_by ?? row.pickupBy ?? row.porteiro_retirada ?? "").toString(),
+        pickupTime: (row.pickup_time ?? row.pickupTime ?? row.hora_retirada ?? "").toString(),
+        returnBy: (row.return_by ?? row.returnBy ?? row.porteiro_retorno ?? "").toString(),
+        returnTime: (row.return_time ?? row.returnTime ?? row.hora_retorno ?? "").toString(),
+        keys: Array.isArray(parsedKeys) ? parsedKeys : [],
+        status: (row.status || "OPEN").toUpperCase() === "RETURNED" ? "RETURNED" : "OPEN",
+        createdAt: row.created_at ?? row.createdAt ?? new Date().toISOString()
+      };
+    }
+
+    function mapLedgerToSupabase(rec) {
+      return {
+        id: rec.id,
+        person_name: rec.personName,
+        destination: rec.destination,
+        date: rec.date,
+        pickup_by: rec.pickupBy,
+        pickup_time: rec.pickupTime,
+        return_by: rec.returnBy || "",
+        return_time: rec.returnTime || "",
+        keys: rec.keys || [],
+        status: rec.status || "OPEN",
+        created_at: rec.createdAt || new Date().toISOString()
+      };
+    }
+
+    // Operações diretas no Supabase com fallback gracioso para localStorage
+    async function sbUpsertKey(item) {
+      saveCatalogCache();
+      if (!supabaseClient) return;
+      try {
+        setConnectionBadge("syncing", "Salvando chave...");
+        const { error } = await supabaseClient
+          .from(TABLE_CHAVES)
+          .upsert(mapKeyToSupabase(item), { onConflict: "number" });
+        if (error) throw error;
+        setConnectionBadge("connected");
+      } catch (err) {
+        console.warn("Supabase upsert chave falhou, mantido no cache local:", err.message || err);
+        setConnectionBadge("offline", "Cache Local (Pendente)");
+      }
+    }
+
+    async function sbDeleteKey(number) {
+      saveCatalogCache();
+      if (!supabaseClient) return;
+      try {
+        setConnectionBadge("syncing", "Removendo chave...");
+        const { error } = await supabaseClient
+          .from(TABLE_CHAVES)
+          .delete()
+          .eq("number", number);
+        if (error) throw error;
+        setConnectionBadge("connected");
+      } catch (err) {
+        console.warn("Supabase delete chave falhou, mantido no cache local:", err.message || err);
+        setConnectionBadge("offline", "Cache Local (Pendente)");
+      }
+    }
+
+    async function sbBulkUpsertKeys(items) {
+      saveCatalogCache();
+      if (!supabaseClient || !Array.isArray(items) || items.length === 0) return;
+      try {
+        setConnectionBadge("syncing", "Sincronizando catálogo...");
+        const payload = items.map(mapKeyToSupabase);
+        const { error } = await supabaseClient
+          .from(TABLE_CHAVES)
+          .upsert(payload, { onConflict: "number" });
+        if (error) throw error;
+        setConnectionBadge("connected");
+      } catch (err) {
+        console.warn("Supabase bulk upsert falhou:", err.message || err);
+        setConnectionBadge("offline", "Cache Local (Pendente)");
+      }
+    }
+
+    async function sbUpsertLedgerRecord(rec) {
+      saveLedgerCache();
+      if (!supabaseClient) return;
+      try {
+        setConnectionBadge("syncing", "Salvando movimentação...");
+        const { error } = await supabaseClient
+          .from(TABLE_MOVIMENTACOES)
+          .upsert(mapLedgerToSupabase(rec), { onConflict: "id" });
+        if (error) throw error;
+        setConnectionBadge("connected");
+      } catch (err) {
+        console.warn("Supabase upsert movimentação falhou:", err.message || err);
+        setConnectionBadge("offline", "Cache Local (Pendente)");
+      }
+    }
+
+    async function sbDeleteLedgerRecord(recordId) {
+      saveLedgerCache();
+      if (!supabaseClient) return;
+      try {
+        setConnectionBadge("syncing", "Apagando lançamento...");
+        const { error } = await supabaseClient
+          .from(TABLE_MOVIMENTACOES)
+          .delete()
+          .eq("id", recordId);
+        if (error) throw error;
+        setConnectionBadge("connected");
+      } catch (err) {
+        console.warn("Supabase delete movimentação falhou:", err.message || err);
+        setConnectionBadge("offline", "Cache Local (Pendente)");
+      }
+    }
+
+    function loadLocalFallback() {
       try {
         const savedKeys = localStorage.getItem(STORAGE_KEYS_DB);
         if (savedKeys) {
@@ -1368,11 +1597,12 @@
           }
         }
       } catch (err) {
-        console.error("Erro ao carregar catálogo:", err);
+        console.error("Erro ao ler catálogo do localStorage:", err);
       }
+
       if (keysDatabase.length === 0) {
         keysDatabase = buildDefaultCatalog();
-        saveCatalog();
+        saveCatalogCache();
       }
 
       try {
@@ -1384,17 +1614,62 @@
           }
         }
       } catch (err) {
-        console.error("Erro ao carregar livro de movimentação:", err);
+        console.error("Erro ao ler livro do localStorage:", err);
       }
     }
 
-    function saveCatalog() {
-      keysDatabase.sort((a, b) => a.number - b.number);
-      localStorage.setItem(STORAGE_KEYS_DB, JSON.stringify(keysDatabase));
-    }
+    async function syncWithSupabase(showFeedbackToast = false) {
+      if (isSyncing) return;
+      if (!supabaseClient) {
+        setConnectionBadge("offline");
+        return;
+      }
 
-    function saveLedger() {
-      localStorage.setItem(STORAGE_LEDGER_DB, JSON.stringify(ledgerRecords));
+      isSyncing = true;
+      setConnectionBadge("syncing");
+
+      try {
+        const [keysRes, ledgerRes] = await Promise.all([
+          supabaseClient.from(TABLE_CHAVES).select("*").order("number", { ascending: true }),
+          supabaseClient.from(TABLE_MOVIMENTACOES).select("*").order("created_at", { ascending: false })
+        ]);
+
+        if (keysRes.error) throw keysRes.error;
+        if (ledgerRes.error) throw ledgerRes.error;
+
+        if (Array.isArray(keysRes.data) && keysRes.data.length > 0) {
+          keysDatabase = keysRes.data.map(mapKeyFromSupabase).filter(k => !Number.isNaN(k.number));
+          keysDatabase.sort((a, b) => a.number - b.number);
+          saveCatalogCache();
+        } else {
+          // Se a tabela public.chaves estiver vazia no Supabase, popula com as 160 posições iniciais
+          const defaults = buildDefaultCatalog();
+          keysDatabase = defaults;
+          saveCatalogCache();
+          await supabaseClient.from(TABLE_CHAVES).upsert(defaults.map(mapKeyToSupabase), { onConflict: "number" });
+        }
+
+        if (Array.isArray(ledgerRes.data)) {
+          ledgerRecords = ledgerRes.data.map(mapLedgerFromSupabase);
+          saveLedgerCache();
+        }
+
+        setConnectionBadge("connected");
+        renderCatalog();
+        renderLedgerTable();
+
+        if (showFeedbackToast) {
+          showToast("Dados sincronizados com o Supabase!");
+        }
+      } catch (err) {
+        console.warn("Erro ao sincronizar com Supabase (usando localStorage):", err.message || err);
+        setConnectionBadge("offline");
+        if (showFeedbackToast) {
+          showToast("Sem conexão com Supabase. Exibindo dados do cache local.");
+        }
+      } finally {
+        isSyncing = false;
+      }
     }
 
     function getActiveLoansMap() {
@@ -2028,7 +2303,7 @@
       document.getElementById("keyNumberInput").value = document.getElementById("availableSlotSelect").value;
     }
 
-    function handleRegisterSubmit(event) {
+    async function handleRegisterSubmit(event) {
       event.preventDefault();
       const errorBox = document.getElementById("registerErrorBox");
       const errorText = document.getElementById("registerErrorText");
@@ -2067,23 +2342,24 @@
       }
 
       const finalCategory = selectedCat === "AUTO" ? inferCategory(description) : selectedCat;
+      const recordObj = {
+        number: num,
+        description: description,
+        category: finalCategory,
+        copies: copies,
+        notes: notes
+      };
 
       if (existing) {
-        existing.description = description;
-        existing.category = finalCategory;
-        existing.copies = copies;
-        existing.notes = notes;
+        existing.description = recordObj.description;
+        existing.category = recordObj.category;
+        existing.copies = recordObj.copies;
+        existing.notes = recordObj.notes;
       } else {
-        keysDatabase.push({
-          number: num,
-          description: description,
-          category: finalCategory,
-          copies: copies,
-          notes: notes
-        });
+        keysDatabase.push(recordObj);
       }
 
-      saveCatalog();
+      await sbUpsertKey(recordObj);
       recentlyAddedId = num;
       closeRegisterModal();
 
@@ -2151,7 +2427,7 @@
       }
     }
 
-    function saveEditChanges(event) {
+    async function saveEditChanges(event) {
       event.preventDefault();
       if (activeEditOriginalNumber === null) return;
 
@@ -2181,7 +2457,7 @@
         return;
       }
 
-      // Validação de duplicidade caso o número tenha mudado
+      let removedSlotNumber = null;
       if (newNum !== activeEditOriginalNumber) {
         const conflict = keysDatabase.find(k => k.number === newNum);
         if (conflict) {
@@ -2190,13 +2466,12 @@
             errorBox.classList.remove("hidden");
             return;
           } else {
-            // Se o destino era uma vaga livre, remove a vaga vazia para mover a chave para esse número
+            removedSlotNumber = newNum;
             keysDatabase = keysDatabase.filter(k => k.number !== newNum);
           }
         }
       }
 
-      // Validação dos campos de empréstimo se status = EMPRESTADA
       const holder = document.getElementById("editHolderInput").value.trim();
       const dest = document.getElementById("editDestinationInput").value.trim();
       if (newStatus === "EMPRESTADA" && (!holder || !dest)) {
@@ -2212,15 +2487,15 @@
       item.copies = newCopies;
       item.notes = newNotes;
 
-      // Sincroniza com o Livro de Movimentação
       const activeLoans = getActiveLoansMap();
       const currentLoan = activeLoans.get(oldNum);
+      let touchedLedgerRecord = null;
 
       if (newStatus === "PORTARIA" && currentLoan) {
-        // Fecha o empréstimo ativo no livro
         currentLoan.returnBy = "Portaria (Edição)";
         currentLoan.returnTime = getFormattedTimeHHMM();
         currentLoan.status = "RETURNED";
+        touchedLedgerRecord = currentLoan;
       } else if (newStatus === "EMPRESTADA") {
         if (currentLoan) {
           currentLoan.personName = holder;
@@ -2231,9 +2506,10 @@
               k.label = `#${String(newNum).padStart(2, '0')} ${newDesc}`;
             }
           });
+          touchedLedgerRecord = currentLoan;
         } else {
           const now = new Date();
-          ledgerRecords.unshift({
+          const createdRec = {
             id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
             personName: holder,
             destination: dest,
@@ -2249,7 +2525,9 @@
             }],
             status: "OPEN",
             createdAt: now.toISOString()
-          });
+          };
+          ledgerRecords.unshift(createdRec);
+          touchedLedgerRecord = createdRec;
         }
       } else if (currentLoan && newNum !== oldNum) {
         currentLoan.keys.forEach(k => {
@@ -2258,10 +2536,20 @@
             k.label = `#${String(newNum).padStart(2, '0')} ${newDesc}`;
           }
         });
+        touchedLedgerRecord = currentLoan;
       }
 
-      saveCatalog();
-      saveLedger();
+      if (removedSlotNumber !== null) {
+        await sbDeleteKey(removedSlotNumber);
+      }
+      if (newNum !== oldNum) {
+        await sbDeleteKey(oldNum);
+      }
+      await sbUpsertKey(item);
+      if (touchedLedgerRecord) {
+        await sbUpsertLedgerRecord(touchedLedgerRecord);
+      }
+
       recentlyAddedId = newNum;
       closeEditModal();
       renderCatalog();
@@ -2290,36 +2578,39 @@
       activeDeleteKeyNumber = null;
     }
 
-    function executeDeleteKey(mode) {
+    async function executeDeleteKey(mode) {
       if (activeDeleteKeyNumber === null) return;
       const num = activeDeleteKeyNumber;
       const item = keysDatabase.find(k => k.number === num);
       if (!item) return;
 
-      // Encerra qualquer empréstimo aberto vinculado a este número para não deixar pendência órfã
+      const closedLoans = [];
       ledgerRecords.forEach(rec => {
         if (rec.status === "OPEN" && rec.keys.some(k => k.type === "catalog" && k.number === num)) {
           rec.returnBy = "Sistema (Registro Apagado)";
           rec.returnTime = getFormattedTimeHHMM();
           rec.status = "RETURNED";
+          closedLoans.push(rec);
         }
       });
+
+      for (const loan of closedLoans) {
+        await sbUpsertLedgerRecord(loan);
+      }
 
       if (mode === "RELEASE") {
         item.description = "";
         item.category = "Vaga Disponível";
         item.copies = 1;
         item.notes = "";
-        saveCatalog();
-        saveLedger();
+        await sbUpsertKey(item);
         closeDeleteKeyModal();
         renderCatalog();
         renderLedgerTable();
         showToast(`Posição #${num} liberada! O gancho agora está disponível como Vaga Livre.`);
       } else {
         keysDatabase = keysDatabase.filter(k => k.number !== num);
-        saveCatalog();
-        saveLedger();
+        await sbDeleteKey(num);
         closeDeleteKeyModal();
         renderCatalog();
         renderLedgerTable();
@@ -2489,7 +2780,7 @@
       }
     });
 
-    function handleLedgerCreate(event) {
+    async function handleLedgerCreate(event) {
       event.preventDefault();
       const errorEl = document.getElementById("ledgerFormError");
       const errorText = document.getElementById("ledgerFormErrorText");
@@ -2532,7 +2823,7 @@
       };
 
       ledgerRecords.unshift(newRecord);
-      saveLedger();
+      await sbUpsertLedgerRecord(newRecord);
 
       document.getElementById("ledgerPersonName").value = "";
       document.getElementById("ledgerDestination").value = "";
@@ -2597,7 +2888,7 @@
       }
     }
 
-    function handleReturnSubmit(event) {
+    async function handleReturnSubmit(event) {
       event.preventDefault();
       if (!activeReturnRecordId) return;
 
@@ -2613,7 +2904,7 @@
       rec.returnTime = returnTime;
       rec.status = "RETURNED";
 
-      saveLedger();
+      await sbUpsertLedgerRecord(rec);
       closeReturnModal();
       updateGlobalBadgesAndKPIs();
       if (activeMainTab === "catalog") renderCatalog();
@@ -2622,7 +2913,6 @@
       showToast(`Devolução registrada às ${returnTime}! Chaves disponíveis na portaria.`);
     }
 
-    // Exclusão de lançamento do Livro de Movimentação
     function openDeleteLedgerModal(recordId) {
       const rec = ledgerRecords.find(r => r.id === recordId);
       if (!rec) return;
@@ -2641,10 +2931,11 @@
       activeDeleteLedgerId = null;
     }
 
-    function confirmDeleteLedgerRecord() {
+    async function confirmDeleteLedgerRecord() {
       if (!activeDeleteLedgerId) return;
-      ledgerRecords = ledgerRecords.filter(r => r.id !== activeDeleteLedgerId);
-      saveLedger();
+      const targetId = activeDeleteLedgerId;
+      ledgerRecords = ledgerRecords.filter(r => r.id !== targetId);
+      await sbDeleteLedgerRecord(targetId);
       closeDeleteLedgerModal();
       updateGlobalBadgesAndKPIs();
       renderLedgerTable();
@@ -2896,9 +3187,10 @@
       document.getElementById("resetModal").classList.add("hidden");
     }
 
-    function confirmResetDatabase() {
-      keysDatabase = buildDefaultCatalog();
-      saveCatalog();
+    async function confirmResetDatabase() {
+      const defaults = buildDefaultCatalog();
+      keysDatabase = defaults;
+      await sbBulkUpsertKeys(defaults);
       recentlyAddedId = null;
       catalogCurrentPage = 1;
       closeResetConfirmModal();
@@ -2937,13 +3229,15 @@
       }
     });
 
-    window.addEventListener("DOMContentLoaded", () => {
-      loadDatabases();
+    window.addEventListener("DOMContentLoaded", async () => {
+      loadLocalFallback();
+      initSupabaseClient();
       updateLiveClock();
       setInterval(updateLiveClock, 15000);
       renderCatalog();
       renderLedgerTable();
       lucide.createIcons();
+      await syncWithSupabase(false);
     });
   </script>
 </body>

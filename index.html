@@ -2826,6 +2826,23 @@
       return false;
     }
 
+    // Agrupa as devoluções de um registro por pessoa + horário
+    function getReturnEvents(rec) {
+      const map = new Map();
+      (rec.keys || []).forEach(k => {
+        if (!k.returned) return;
+        const key = (k.returnedTime || "") + "|" + (k.returnedBy || "");
+        if (!map.has(key)) map.set(key, { time: k.returnedTime || "", by: k.returnedBy || "", labels: [] });
+        map.get(key).labels.push(k.label);
+      });
+      const events = [...map.values()];
+      // registros antigos (sem devolução por chave): usa o dado geral
+      if (events.length === 0 && rec.status === "RETURNED" && (rec.returnBy || rec.returnTime)) {
+        events.push({ time: rec.returnTime || "", by: rec.returnBy || "", labels: [] });
+      }
+      return events;
+    }
+
     function openReturnModal(recordId) {
       const rec = ledgerRecords.find(r => r.id === recordId);
       if (!rec) return;
@@ -3028,7 +3045,7 @@
           const destMatch = normalizeText(rec.destination).includes(term);
           const dateMatch = normalizeText(rec.date).includes(term);
           const pickupMatch = normalizeText(rec.pickupBy).includes(term);
-          const returnMatch = normalizeText(rec.returnBy).includes(term);
+          const returnMatch = normalizeText(rec.returnBy).includes(term) || (rec.keys || []).some(k => normalizeText(k.returnedBy || "").includes(term));
           const keysMatch = rec.keys.some(k => normalizeText(k.label).includes(term));
           return personMatch || destMatch || dateMatch || pickupMatch || returnMatch || keysMatch;
         }
@@ -3117,14 +3134,26 @@
 
             <td class="py-3.5 px-4 align-top">
               ${
-                isPartial
-                  ? `<p class="text-xs font-bold text-amber-700">${returnedKeys.length} de ${rec.keys.length} devolvidas</p>
-                     <p class="text-[11px] text-slate-500">Última: ${escapeHTML(lastReturned.returnedTime || "")} · ${escapeHTML(lastReturned.returnedBy || "")}</p>
-                     <p class="text-[11px] italic text-amber-700 font-medium">Aguardando ${pendingCount} chave${pendingCount > 1 ? "s" : ""}...</p>`
-                : isOpen
-                  ? `<span class="text-xs italic text-amber-700 font-medium">Aguardando retorno...</span>`
-                  : `<p class="text-xs font-bold text-emerald-700">${escapeHTML(rec.returnTime)}</p>
-                     <p class="text-[11px] text-slate-500">Por: ${escapeHTML(rec.returnBy)}</p>`
+                (() => {
+                  const events = getReturnEvents(rec);
+                  const list = events.map(ev => {
+                    const qty = ev.labels.length;
+                    const tip = ev.labels.join(", ");
+                    const color = isOpen ? "text-amber-700" : "text-emerald-700";
+                    return `<div class="mb-1" title="${escapeHTML(tip)}">
+                      <p class="text-xs font-bold ${color}">${escapeHTML(ev.time)}${qty && rec.keys.length > 1 ? ` <span class="font-semibold text-slate-500">· ${qty} chave${qty > 1 ? "s" : ""}</span>` : ""}</p>
+                      <p class="text-[11px] text-slate-500">Por: ${escapeHTML(ev.by)}</p>
+                    </div>`;
+                  }).join("");
+                  if (isPartial) {
+                    return `<p class="text-[11px] font-bold text-amber-700 mb-1">${returnedKeys.length} de ${rec.keys.length} devolvidas</p>${list}
+                      <p class="text-[11px] italic text-amber-700 font-medium">Aguardando ${pendingCount} chave${pendingCount > 1 ? "s" : ""}...</p>`;
+                  }
+                  if (isOpen) {
+                    return `<span class="text-xs italic text-amber-700 font-medium">Aguardando retorno...</span>`;
+                  }
+                  return list || `<span class="text-xs text-slate-400">—</span>`;
+                })()
               }
             </td>
 
@@ -3209,8 +3238,8 @@
           r.date,
           r.pickupTime,
           `"${(r.pickupBy || "").replace(/"/g, '""')}"`,
-          r.returnTime || "",
-          `"${(r.returnBy || "").replace(/"/g, '""')}"`,
+          `"${(getReturnEvents(r).map(e => e.time).join(" | ") || r.returnTime || "").replace(/"/g, '""')}"`,
+          `"${(getReturnEvents(r).map(e => e.by + (e.labels.length && r.keys.length > 1 ? " (" + e.labels.length + ")" : "")).join(" | ") || r.returnBy || "").replace(/"/g, '""')}"`,
           `"${r.keys.map(k => k.label + (r.status === "OPEN" && k.returned ? ` (devolvida ${k.returnedTime || ""})` : "")).join(" | ").replace(/"/g, '""')}"`,
           r.status === "OPEN"
             ? (r.keys.some(k => k.returned) ? `Parcial (${r.keys.filter(k => k.returned).length} de ${r.keys.length} devolvidas)` : "Em Aberto")
